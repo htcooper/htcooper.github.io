@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="path-depth" content="1">
   <title>Company Intelligence Agent | Hollis Cooper — AI + Data PM</title>
-  <meta name="description" content="A multi-pass agentic AI pipeline that turns a company name into a 1-page executive intelligence brief in under 2 minutes.">
+  <meta name="description" content="A multi-pass agentic AI pipeline that turns a company name into a 1-page executive intelligence brief in under a minute.">
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <link rel="canonical" href="https://htcooper.github.io/work/company-intel-agent.html">
   <meta property="og:title" content="Company Intelligence Agent | Hollis Cooper">
-  <meta property="og:description" content="A multi-pass agentic AI pipeline that turns a company name into a 1-page executive intelligence brief in under 2 minutes.">
+  <meta property="og:description" content="A multi-pass agentic AI pipeline that turns a company name into a 1-page executive intelligence brief in under a minute.">
   <meta property="og:url" content="https://htcooper.github.io/work/company-intel-agent.html">
   <meta property="og:image" content="https://htcooper.github.io/assets/images/work/company-intel-agent/comp-intel-ss.png">
   <meta property="og:type" content="article">
@@ -37,7 +37,7 @@
 
     <header class="case-study__header">
       <h1 class="case-study__title">Company Intelligence Agent</h1>
-      <p class="case-study__subtitle">A multi-pass agentic AI pipeline that turns a company name into a 1-page executive intelligence brief in under 2 minutes.</p>
+      <p class="case-study__subtitle">A multi-pass agentic AI pipeline that turns a company name into a 1-page executive intelligence brief in under a minute.</p>
       <div class="case-study__meta">
         <span class="tag tag--status tag--complete">Complete</span>
         <span class="tag">Python</span>
@@ -46,7 +46,7 @@
         <span class="tag">Claude API</span>
       </div>
       <p class="mt-16 text-secondary">
-        <strong>Stack:</strong> Python · Streamlit · Claude Sonnet 4.6 / GPT-4o · Anthropic &amp; OpenAI web search · Hugging Face Spaces
+        <strong>Stack:</strong> Python · Streamlit · Claude Haiku 5.5 / Sonnet 5.5 / Opus 5.5 · GPT-4o / GPT-4o-mini · Anthropic &amp; OpenAI web search · Hugging Face Spaces
       </p>
       <p class="mt-8 text-secondary">
         <a href="https://htcooper-company-intel-agent.hf.space/" target="_blank" rel="noopener">Live demo →</a> &nbsp;·&nbsp;
@@ -65,12 +65,18 @@
     <h2>Why I Built This</h2>
     <p>Competitive research is one of those tasks that's high-value but easy to skip — it takes 30–45 minutes to do properly, so it only happens when there's a specific forcing function (a sales call, a board question, a new hire joining the team). Most of the time, you go in underprepared.</p>
     <p>I'd already built a Claude Code skill called Competitive Intelligence for internal use at Blackthorn — it's a targeted tool for understanding how Blackthorn stacks up against specific competitors. This app is something different: a general-purpose intelligence tool for any public company, built as a standalone Streamlit app so anyone can use it without API access or a development environment.</p>
-    <p>It also gave me a real-world test case for multi-pass agentic pipelines: not a single LLM call, but a sequence of autonomous research steps that cross-reference each other before synthesizing a final output.</p>
+    <p>It also gave me a real-world test case for multi-pass agentic pipelines: not a single LLM call, but a set of autonomous research steps whose findings are cross-referenced before synthesizing a final output.</p>
 
     <hr>
 
     <h2>What It Produces</h2>
-    <p>Every brief has the same four sections, regardless of company:</p>
+    <p>Every brief has the same seven sections, regardless of company. It opens with an "At a glance" overview for readers who don't know the company:</p>
+    <ul>
+      <li><strong>Key facts</strong> — founding year and founders, headquarters, CEO, headcount, ownership (ticker or latest valuation), and main competitors. A fact that isn't in the research is left out rather than guessed.</li>
+      <li><strong>What they do</strong> — two plain-language sentences for someone who has never heard of the company</li>
+      <li><strong>What sets them apart</strong> — differentiation measured against the named competitors, not marketing copy</li>
+    </ul>
+    <p>The overview is followed by four sections on recent strategy:</p>
     <ul>
       <li><strong>What they're doing</strong> — concrete recent moves: product launches, acquisitions, partnerships, funding</li>
       <li><strong>What they're saying</strong> — public narrative and positioning extracted from blog posts, exec interviews, and press statements</li>
@@ -82,40 +88,144 @@
     <hr>
 
     <h2>How It Works</h2>
-    <p>The app runs four sequential API calls per company. The default mode uses Anthropic's Claude Sonnet 4.6 with its built-in <code>web_search_20260209</code> tool; users can also switch to OpenAI (GPT-4o with <code>web_search_preview</code>). No separate search API key required — web search is bundled with whichever provider is selected.</p>
+    <p>The app runs four independent research passes in parallel, then a synthesis step that writes the brief. Each step uses a model sized to its job. Anthropic is the default provider, using Claude's built-in web search tool. Users can switch to OpenAI (GPT-4o with <code>web_search_preview</code>). No separate search API key is required, because web search is bundled with whichever provider is selected.</p>
     <p>The app ships with a built-in demo key (Anthropic, 3 runs per browser session). Users can bypass the limit by supplying their own Anthropic or OpenAI API key in the topbar.</p>
     <ol>
-      <li><strong>Disambiguation</strong> — a fast, cheap model (Claude Haiku / GPT-4o-mini) resolves the company name to a specific, unambiguous entity before any web search runs. Prevents the downstream passes from going off on the wrong company.</li>
-      <li><strong>News &amp; announcements</strong> — searches for strategic moves from the last 12 months: product launches, M&amp;A, funding, partnerships.</li>
-      <li><strong>Hiring signals</strong> — reads job boards to infer priorities and growth areas from open roles and required skills.</li>
-      <li><strong>Content &amp; positioning</strong> — finds blog posts, conference talks, and press statements to extract public narrative.</li>
-      <li><strong>Synthesis</strong> — a final pass cross-references all three research outputs and writes the structured brief.</li>
+      <li><strong>Disambiguation</strong> — a fast, cheap model resolves the company name to a specific, unambiguous entity before any web search runs, so the research passes don't go off on the wrong company.</li>
+      <li><strong>Pass 0: Company profile</strong> — a factual lookup of founding, leadership, headcount, ownership, and competitors.</li>
+      <li><strong>Pass 1: News &amp; announcements</strong> — strategic moves from the last 12 months: product launches, M&amp;A, funding, partnerships.</li>
+      <li><strong>Pass 2: Hiring signals</strong> — reads job boards to infer priorities and growth areas from open roles and required skills.</li>
+      <li><strong>Pass 3: Content &amp; positioning</strong> — blog posts, conference talks, and press statements, used to extract public narrative.</li>
+      <li><strong>Synthesis</strong> — cross-references all four research outputs and writes the structured brief.</li>
     </ol>
 
     <h3>Pipeline</h3>
     <pre><code>User inputs company name
         │
-        ├─ Disambiguation (fast model — no web search)
+        ├─ Disambiguation (fast model, no web search)
         │
-        ├── Pass 1: News & announcements    (research model + web search)
-        ├── Pass 2: Hiring signals           (research model + web search)
-        └── Pass 3: Content & positioning    (research model + web search)
-                │
+        ├── Pass 0: Company profile        (fast model + web search)  ┐
+        ├── Pass 1: News & announcements   (research model + search)  │ run
+        ├── Pass 2: Hiring signals         (research model + search)  │ concurrently
+        └── Pass 3: Content & positioning  (research model + search)  ┘
+                │   reassembled in a fixed order
                 ▼
-        Synthesis: cross-reference all 3 passes → structured brief
+        Synthesis (strongest model): cross-reference 4 passes → brief
                 │
                 ▼
         Cache result (24hr TTL) → render + offer markdown download</code></pre>
 
-    <p>Results are cached for 24 hours. Cache hits display a banner showing the original provider, model, and date, with a "Rerun fresh" link that regenerates using the currently selected provider. Every brief — both in the UI and as a downloadable markdown file — ends with an attribution line showing which provider and model generated it.</p>
+    <h3>Model routing</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Step</th><th>Anthropic (default)</th><th>OpenAI</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Disambiguation</td><td>Claude Haiku 5.5</td><td>GPT-4o-mini</td></tr>
+          <tr><td>Company profile (factual lookup)</td><td>Claude Haiku 5.5</td><td>GPT-4o-mini</td></tr>
+          <tr><td>News, hiring, content research</td><td>Claude Sonnet 5.5</td><td>GPT-4o</td></tr>
+          <tr><td>Synthesis (writes the brief)</td><td>Claude Opus 5.5</td><td>GPT-4o</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>If one research pass fails (a timeout, say), synthesis proceeds and the brief notes the gap. If two or more fail, or an API key is rejected, the run stops with a clear error rather than producing a thin brief.</p>
+    <p>Results are cached for 24 hours. Cache hits display a banner showing the original provider, models, and date, with a "Rerun fresh" link. Every brief, both in the UI and as a downloadable markdown file, ends with an attribution line listing every model that contributed, including any fallback model.</p>
 
     <hr>
 
     <h2>Sample Output</h2>
+    <p>A brief for Figma. The "At a glance" band leads, followed by the four strategy sections and the bottom line.</p>
 
     <div class="video-container" style="max-width: 800px;">
-      <img src="../assets/images/work/company-intel-agent/meta-brief-ss.png" alt="Sample Company Intelligence Agent brief for Meta" style="width: 100%; display: block;">
+      <img src="../assets/images/work/company-intel-agent/figma-brief-ss.png" alt="Sample Company Intelligence Agent brief for Figma, showing the At a glance overview, strategy sections, and bottom line" style="width: 100%; display: block;">
     </div>
+
+    <hr>
+
+    <h2>November 2026 Update: Faster, Cheaper, More Complete</h2>
+    <p>Six months after launch, I ran a round of improvements. The goals were to cut the wait, give unfamiliar readers some orientation, and check whether newer models justified switching. The switching question turned up a bug that had been degrading every brief since launch.</p>
+
+    <h3>Results at a glance</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th></th><th>Before</th><th>After</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Time to generate a brief</td><td>~5–6 min</td><td>~45 s</td></tr>
+          <tr><td>Cost per brief (Anthropic)</td><td>~$0.52</td><td>~$0.49</td></tr>
+          <tr><td>Sources cited by research passes</td><td>32–38</td><td>45–60</td></tr>
+          <tr><td>Research passes cut off by the output cap</td><td>3 of 3, every brief</td><td>none</td></tr>
+          <tr><td>Brief sections</td><td>4 (recent strategy only)</td><td>7 (overview + recent strategy)</td></tr>
+          <tr><td>Offline tests</td><td>22</td><td>61</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Cost and source figures come from a side-by-side run on Ramp, CrowdStrike, and Linear, and costs include web search fees. Time was measured end to end on Figma.</p>
+
+    <h3>1. An "At a glance" company overview</h3>
+    <p><strong>Problem:</strong> The brief covered only recent moves. A reader who didn't already know the company had no orientation.</p>
+    <p><strong>Change:</strong> A new research pass (Pass 0) looks up the company profile, and synthesis now writes three overview sections ahead of the existing four. Older cached briefs have no overview, so the UI simply skips the band and they still render.</p>
+
+    <div class="video-container" style="max-width: 800px;">
+      <img src="../assets/images/work/company-intel-agent/figma-overview-ss.png" alt="The At a glance band of a Figma brief: what they do, what sets them apart, and a key facts box" style="width: 100%; display: block;">
+    </div>
+
+    <h3>2. Parallel research passes</h3>
+    <p><strong>Problem:</strong> The research passes ran one after another, each a 20–60 second web-search call, so a brief took 5–6 minutes. Each pass receives only the company name, so none of them needed to wait for another.</p>
+    <p><strong>Change:</strong> The passes now run concurrently, and total time is roughly the slowest pass plus synthesis. Making this work took three decisions:</p>
+    <ul>
+      <li><strong>Streamlit threading:</strong> Streamlit calls aren't safe from worker threads, so workers only make API calls. The main thread updates progress as passes finish ("✓ Hiring signals (3/4)").</li>
+      <li><strong>Deterministic output:</strong> results are reassembled in a fixed order before synthesis, so the prompt and source list don't depend on which pass finished first.</li>
+      <li><strong>Partial failure policy:</strong> the run continues if one pass fails, but two or more failures stop it with a clear error.</li>
+    </ul>
+    <p><strong>Result:</strong> 85 seconds on the original models, then about 45 seconds after the model changes below.</p>
+
+    <h3>3. Choosing models by measurement</h3>
+    <p>Instead of upgrading everything to the newest model, I ran three configurations side by side on the same three companies. All three shared the same profile pass, so only the compared steps differed.</p>
+    <ul>
+      <li><strong>A (previous):</strong> Sonnet 4.6 for research and synthesis</li>
+      <li><strong>B:</strong> Sonnet 5.5 for research and synthesis</li>
+      <li><strong>C (chosen):</strong> Sonnet 5.5 research + Opus 5.5 synthesis</li>
+    </ul>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th></th><th>A (previous)</th><th>B</th><th>C (chosen)</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Cost per brief</td><td>avg $0.52</td><td>avg $0.44</td><td>avg $0.49</td></tr>
+          <tr><td>Research + synthesis time</td><td>79–86 s</td><td>36–43 s</td><td>47–54 s</td></tr>
+          <tr><td>Sources cited in research</td><td>32–38</td><td>45–60</td><td>45–60</td></tr>
+          <tr><td>Research passes cut off at the output cap</td><td>9 of 9</td><td>0</td><td>0</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p><strong>The previous setup was silently truncating its research.</strong> Every Sonnet 4.6 research pass hit its 2,048-token output cap, so briefs were built on cut-off research. The Ramp brief described its 2025 valuation and missed the October 2026 raise at $60B, and the CrowdStrike brief missed the latest quarterly results. Nothing errored, so the problem was invisible until the outputs were compared side by side. Raising the cap to 8,000 tokens fixed it for every model.</p>
+    <p><strong>Why C over B:</strong> B was cheapest and fastest, and its research was current and careful. C uses the same research but has Opus 5.5 write the synthesis, which gave tighter prose and sharper specifics. For example, it framed CrowdStrike's Zscaler deal as a move onto Palo Alto's turf and quoted job requirements verbatim with salary ranges. That costs about $0.05 and 10 seconds more than B. Synthesis is the one call that shapes the whole brief, so that's where the stronger model pays off. C is still about 5% cheaper than the previous setup, and faster.</p>
+    <p><strong>A cheaper fast model, and two regressions caught before shipping.</strong> Haiku 5.5 costs about a tenth as much as Haiku 4.5. Its profiles were better, too: it flagged conflicting sources instead of picking one. The evaluation also caught two regressions before release:</p>
+    <ul>
+      <li>Haiku 5.5 thinks by default, and thinking counts toward the output budget. Disambiguation's 256-token cap left no room for an answer, so the call returned nothing.</li>
+      <li>It follows instructions more literally. For non-company input it replied with exactly the refusal sentence from the prompt-injection guard instead of the expected JSON, and the fallback then treated the input as a valid company. The classifier now recognizes that sentence as "invalid".</li>
+    </ul>
+
+    <h3>4. Cross-provider fallback for rate limits</h3>
+    <p><strong>Problem:</strong> Four concurrent, token-heavy web-search calls on a shared demo key raise the chance of hitting per-minute rate limits.</p>
+    <p><strong>Change:</strong> Rate limits are handled in layers, and the handling depends on who owns the key:</p>
+    <ul>
+      <li><strong>SDK retries</strong> with backoff were raised from 2 to 4.</li>
+      <li><strong>On the app's shared key:</strong> if a call is still rate-limited, that pass or the synthesis reruns on the other provider's model of the same tier (e.g. Haiku 5.5 → GPT-4o-mini). The attribution line names the fallback model, so cached and shared briefs stay self-describing.</li>
+      <li><strong>On a user's own key:</strong> there is no fallback, so their usage never spills onto the app's account. They get a specific "your account hit its rate limit" message instead of the generic example brief, which had been confusing.</li>
+    </ul>
+
+    <h3>Smaller fixes</h3>
+    <ul>
+      <li>Stripped <code>utm_*</code> tracking parameters from source links, which also merged duplicate sources.</li>
+      <li>Fixed layout issues in the new overview band, checked on the live Hugging Face deployment.</li>
+      <li>Updated the README, the in-app "How it works" diagram, and the setup docs.</li>
+    </ul>
 
     <hr>
 
@@ -127,7 +237,8 @@
       <li><strong>HTML escaping</strong> — all model output is escaped before rendering to prevent XSS</li>
       <li><strong>BYOK key handling</strong> — user-supplied API keys live in session state only; they are never logged, persisted, or echoed. Invalid keys raise a provider-aware error and do not consume a session run.</li>
     </ul>
-    <p>An adversarial test suite (<code>tests/test_adversarial.py</code>) verifies these defenses against direct injection, system prompt extraction, indirect injection via poisoned search results, and persona/jailbreak attempts. The suite is designed to run without API keys — no live model calls needed for the static tests.</p>
+    <p>An adversarial test suite (<code>tests/test_adversarial.py</code>) verifies these defenses against direct injection, system prompt extraction, indirect injection via poisoned search results, and persona/jailbreak attempts. It now also feeds poisoned content into the new profile pass.</p>
+    <p>The offline test suite grew from 22 to 61 tests, all runnable without an API key. The new pipeline tests replace the providers with fakes that return scripted responses, delays, and errors, covering concurrency, ordering, rate-limit fallback, partial failures, and refusals. Every model change was also verified with live runs before shipping.</p>
 
     <hr>
 
@@ -135,6 +246,8 @@
     <p><strong>Disambiguation is load-bearing.</strong> The first pass — resolving an ambiguous name like "Apple" or "Stripe" before any research runs — turned out to be the most important reliability investment. Without it, the downstream passes occasionally researched the wrong entity and produced confidently wrong output. A single cheap Haiku call eliminated the problem entirely.</p>
     <p><strong>Multi-pass beats single-pass for synthesis quality.</strong> A single prompt asking Claude to research news, hiring, and positioning simultaneously produced flatter output than giving each dimension its own pass. Separating the research phases lets the synthesis step work from concrete, independently-verified findings rather than blending three shallow searches into one response.</p>
     <p><strong>Caching changes the product feel entirely.</strong> Adding a 24-hour cache transformed the app from a tool that "runs a query" into one that "knows about companies." Returning instant results for recently searched companies made it feel significantly more capable than it would appear from the raw latency numbers on cold searches.</p>
+    <p><strong>Measure before switching models.</strong> Running configurations side by side on real companies did more than pick a winner. It found a truncation bug that had been quietly degrading every brief since launch, and two regressions in the new Haiku before release. A newer model isn't automatically a drop-in upgrade: behavior changes like default thinking and more literal instruction-following can break code that worked before.</p>
+    <p><strong>Route by task difficulty, not by provider.</strong> Each step uses the cheapest model that does it well: a small model for factual lookups, a mid-tier model for research, and the strongest model only for the single synthesis call. The second provider is used only as a rate-limit fallback. The result was faster, more complete, and slightly cheaper than running one model everywhere.</p>
 
     <hr>
 
