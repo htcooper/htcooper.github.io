@@ -376,6 +376,11 @@ li {
   color: var(--accent);
 }
 
+.tag--handed-off {
+  background-color: rgba(160, 168, 184, 0.15);
+  color: var(--text-secondary);
+}
+
 .tag--build-log {
   background-color: rgba(255, 183, 77, 0.15);
   color: #ffb74d;
@@ -393,6 +398,7 @@ li {
 
 .card__status--complete { color: var(--accent-secondary); }
 .card__status--in-progress { color: var(--accent); }
+.card__status--handed-off { color: var(--text-secondary); }
 .card__status--build-log { color: #ffb74d; }
 
 .card__status::after {
