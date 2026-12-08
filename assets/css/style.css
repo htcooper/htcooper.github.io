@@ -643,6 +643,14 @@ li {
   text-align: right;
 }
 
+/* Text tables (e.g. rule + why): wrap and align left */
+.case-study table.table--text th,
+.case-study table.table--text td {
+  text-align: left;
+  white-space: normal;
+  vertical-align: top;
+}
+
 /* --- Details/Summary (collapsible sections) --- */
 details {
   border: 1px solid var(--border);
