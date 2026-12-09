@@ -128,7 +128,7 @@ REVIEW      regulated_enterprise depends on employee_count:
             review before any pilot.</code></pre>
     <p>A Lumenfold rep reading this would:</p>
     <ol>
-      <li><strong>Send the executive intro now.</strong> The post-funding play is for mid-market accounts, and Ramp fits mid-market at either 3,100 or 5,000 employees, so the headcount question doesn't block it. The pitch leads with keeping data reliable through growth, not with cost savings.</li>
+      <li><strong>Send the executive intro now.</strong> The post-funding play is for mid-market accounts, and Ramp fits mid-market at either 3,100 or 5,000 employees. The pitch leads with keeping data reliable through growth, not with cost savings.</li>
       <li><strong>Confirm the headcount before planning a larger deal.</strong> If Ramp has 5,000 or more employees, it also fits the regulated-enterprise ICP, which means planning for a security review before any pilot. A quick check, or a question in the first call, settles it.</li>
       <li><strong>Skip the new-data-leader play.</strong> The leadership change on file is a co-CEO appointment, not a new head of data.</li>
       <li><strong>Record the outcome afterward</strong>, under the ICP the play ran as. That updates the play's weight for the next mid-market account that raises a round.</li>
@@ -137,11 +137,11 @@ REVIEW      regulated_enterprise depends on employee_count:
     <hr>
 
     <h2>Product Decisions</h2>
-    <p>Each of these choices came down to one question: who has to trust this output, and what do they need in order to trust it?</p>
+    <p>Each of these choices came down to two questions: who has to trust this output, and what do they need in order to trust it?</p>
 
-    <h3>1. Strategy as a file the business owns</h3>
-    <p>ICPs, plays, and objectives live in a short <code>strategy.toml</code> file that sales and marketing leaders would own. The graph owns the format and validates every change: a play can't reference an ICP that doesn't exist, and a trigger can only use the shared vocabulary of signal types and business functions. Research is held to the same vocabulary, so a play can't wait forever for a label like "engineering_technology" that research never produces. A removed play is retired: it disappears from current plays but stays in the graph, because outcomes recorded against it still count.</p>
-    <p>One ICP and one play from the file. The play is the one that fires for Ramp above:</p>
+    <h3>1. Strategy is a file the business owns</h3>
+    <p>ICPs, plays, and objectives live in a short <code>strategy.toml</code> file that sales and marketing leaders would own. The graph owns the format and validates every change: a play can't reference an ICP that doesn't exist, and a trigger can only use the shared vocabulary of signal types and business functions. Research is held to the same vocabulary, so a play doesn't wait for a label like "engineering_technology" that the research never produces. A removed play is retired: it disappears from current plays but stays in the graph, because outcomes recorded against it still count.</p>
+    <p>Here are examples of one ICP and one play from the file. The play is the one that fires for Ramp above:</p>
     <pre><code>[[icps]]
 id = "regulated_enterprise"
 name = "Regulated enterprise"
@@ -161,8 +161,16 @@ constraints = ["Lead with growth, not cost savings"]</code></pre>
     <p><strong>Why:</strong> strategy changes every quarter. If changing it requires an engineer, the agents run on last quarter's plays.</p>
 
     <h3>2. Provenance and history kept on every fact</h3>
-    <p>Each fact stores its source URL, the page's publication date, when it was read, how it was extracted, and a confidence. When sources disagree, the losing fact is marked superseded with the reason it lost; it is never deleted. A new research run adds facts and never replaces the last run wholesale.</p>
-    <p>Ramp's stored headcounts. One is active; the other two are kept, with the reason each one lost. The research notes called Crustdata's 8,474 an outlier, so extraction gave it 0.3:</p>
+    <p>Each fact stores its source URL, the page's publication date, when it was read, how it was extracted, and a confidence score. When sources disagree, the losing fact is marked superseded with the reason it lost; it is never deleted. A new research run adds facts and never replaces the last run wholesale.</p>
+    <p><strong>How confidence is scored:</strong> the extraction model assigns each fact a score from a fixed scale, based on the kind of source:</p>
+    <ul>
+      <li>0.9: a direct statement on the company's own site or in a filing</li>
+      <li>0.7: reputable press</li>
+      <li>0.5: indirect evidence, such as a single job post</li>
+      <li>0.3: any figure the research notes call an outlier, stale, or unreliable</li>
+    </ul>
+    <p>Code then caps the score at 0.7 unless the source URL is the company's own domain or an SEC filing, so a page can't raise its own score by calling itself official. Vendor-file rows carry the vendor's own confidence. The score sets the trust tier used to resolve conflicts (decision 3): 0.8 and above, 0.6 to 0.79, and below 0.6.</p>
+    <p>This table shows Ramp's stored headcounts. One is active; the other two are kept with the reason each one lost. The research notes called Crustdata's 8,474 an outlier, so extraction gave it 0.3:</p>
     <pre><code>fact          value  status      source         published   confidence
 9e9f16a1c397  5,000  active      forbes.com     2026-03-03  0.7
 4235d8553def  3,100  superseded  leadiq.com     2026-08-01  0.5
