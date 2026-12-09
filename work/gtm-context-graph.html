@@ -73,7 +73,28 @@
       <li><strong>Account facts</strong> (headcount, industry, tools, funding, hiring) come from several vendors and web research, and the sources sometimes disagree. One page says a company has 5,000 employees and another says 3,100.</li>
     </ul>
     <p>An agent given only the facts guesses at the strategy. An agent given conflicting facts picks one silently and recommends with full confidence. A rep who acts on that recommendation can open with the wrong motion.</p>
-    <p>I wanted to find out what a shared context layer needs to fix this: one place where strategy and sourced facts meet, with rules that any agent can call and any person can audit. I built a small working version for a fictional seller, Lumenfold (a data-observability company), using eight real companies as accounts and only public information.</p>
+    <p>I wanted to find out what a shared context layer needs to fix this: one place where strategy and sourced facts meet, with rules that any agent can call and any person can audit.</p>
+
+    <hr>
+
+    <h2>The Scenario: Lumenfold</h2>
+    <p>To test the idea, I created a fictional seller, Lumenfold. Lumenfold sells a data-observability platform that alerts data teams when pipelines break or data goes stale. Its buyers are companies whose data teams work on a modern stack such as Snowflake, Databricks, BigQuery, or dbt.</p>
+
+    <p><strong>What Lumenfold wants as a company:</strong></p>
+    <ul>
+      <li>More qualified pipeline, measured in qualified opportunities created per quarter</li>
+      <li>Shorter sales cycles, measured in days from first meeting to close</li>
+    </ul>
+    <p>It sells to two ICPs: mid-market companies (200 to 5,000 employees) on a modern data stack, and regulated enterprises (5,000 or more employees in fintech, banking, insurance, or healthcare). It runs four plays, and each one is triggered by a dated signal: a new data leader, a surge in data-team hiring, a recent funding round, or a public data incident.</p>
+
+    <p><strong>What Lumenfold wants from the tool:</strong></p>
+    <ul>
+      <li>For any account, reps and their agents get the play to run now, the facts behind it, and what to confirm before acting.</li>
+      <li>Sales leaders can change ICPs and plays without an engineer.</li>
+      <li>Over time, the team learns which plays work for which ICP.</li>
+    </ul>
+
+    <p>The accounts are eight real companies (Airtable, Faire, Mercury, Notion, Oscar Health, Plaid, Ramp, and SoFi), researched from public web sources only. No data about individual people is collected.</p>
 
     <hr>
 
