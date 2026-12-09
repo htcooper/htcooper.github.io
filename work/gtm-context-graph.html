@@ -350,7 +350,8 @@ rationale  The 2026-05-20 round is 201 days old; the window is 180.</code></pre>
       </table>
     </div>
     <p>Numbers represent fully correct answers, 3 trials per case per condition, Claude Sonnet 5.5. v2 excludes 16 calls the API refused.</p>
-    <p><strong>With good rules and room to think, the model did as well from the raw notes.</strong> However, this relies on the assumption that thinking will be turned on.</p> Detailed observations from the evals:
+    <p><strong>With good rules and room to think, the model did as well from the raw notes.</strong> However, this relies on the assumption that thinking will be turned on.</p>
+    <p>Detailed observations from the evals:</p>
     <ul>
       <li><strong>Robustness.</strong> Without room to reason (v1), the notes condition failed the Mercury funding trap above in all three trials. The graph condition got it right every time, because the date math arrived already done. Not every agent that calls the graph will have thinking turned on.</li>
       <li><strong>Citations.</strong> In v3 the notes condition copied a real Bloomberg URL with one character changed, so the link as cited doesn't resolve. Graph citations are IDs that the server resolves to the stored URL.</li>
