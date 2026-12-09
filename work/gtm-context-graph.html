@@ -70,10 +70,10 @@
     <p>Sales teams are starting to hand account research and next steps to AI agents. The agents are only as good as the context they get, and in many companies that context is split in two:</p>
     <ul>
       <li><strong>Strategy</strong> (whom we sell to, which plays we run, and when we run them) lives in decks and in sales leaders' heads, where no agent can read it.</li>
-      <li><strong>Account facts</strong> (headcount, industry, tools, funding, hiring) come from several vendors and web research, and the sources sometimes disagree. One page says a company has 5,000 employees and another says 3,100.</li>
+      <li><strong>Account facts</strong> (headcount, industry, tools, funding, hiring) come from several vendors and web research, and the sources sometimes disagree.</li>
     </ul>
-    <p>An agent given only the facts guesses at the strategy. An agent given conflicting facts picks one silently and recommends with full confidence. A rep who acts on that recommendation can open with the wrong motion.</p>
-    <p>I wanted to find out what a shared context layer needs to fix this: one place where strategy and sourced facts meet, with rules that any agent can call and any person can audit.</p>
+    <p>An agent given only the facts guesses at the strategy. An agent given conflicting facts picks one silently and recommends with full confidence. A sales rep who acts on that recommendation can open with the wrong motion.</p>
+    <p>I wanted to find out what a shared context layer needs to fix this: one place where strategy and sourced facts meet that uses rules that any agent can call and any person can audit.</p>
 
     <hr>
 
@@ -85,7 +85,7 @@
       <li>More qualified pipeline, measured in qualified opportunities created per quarter</li>
       <li>Shorter sales cycles, measured in days from first meeting to close</li>
     </ul>
-    <p>It sells to two ICPs: mid-market companies (200 to 5,000 employees) on a modern data stack, and regulated enterprises (5,000 or more employees in fintech, banking, insurance, or healthcare). It runs four plays, and each one is triggered by a dated signal: a new data leader, a surge in data-team hiring, a recent funding round, or a public data incident.</p>
+    <p>It sells to two ICPs: mid-market companies (200 to 5,000 employees) on a modern data stack, and regulated enterprises (5,000 or more employees in fintech, banking, insurance, or healthcare). It runs four plays, each triggered by a signal: a new data leader, a surge in data-team hiring, a recent funding round, or a public data incident.</p>
 
     <p><strong>What Lumenfold wants from the tool:</strong></p>
     <ul>
@@ -101,7 +101,7 @@
     <h2>What It Does</h2>
     <p>Ask "What should we do next with Ramp?" and the graph returns:</p>
     <ul>
-      <li>the plays that have triggered, with the facts behind them and the constraints that come with each play</li>
+      <li>the plays that have triggered, the facts behind them, and the constraints that come with each play</li>
       <li>which ideal customer profiles (ICPs) the account fits, criterion by criterion</li>
       <li>the plays that came close, and how close</li>
       <li>anything a person should confirm before acting</li>
@@ -140,7 +140,7 @@ REVIEW      regulated_enterprise depends on employee_count:
     <p>Each of these choices came down to two questions: who has to trust this output, and what do they need in order to trust it?</p>
 
     <h3>1. Strategy is a file the business owns</h3>
-    <p>ICPs, plays, and objectives live in a short <code>strategy.toml</code> file that sales and marketing leaders would own. The graph owns the format and validates every change: a play can't reference an ICP that doesn't exist, and a trigger can only use the shared vocabulary of signal types and business functions. Research is held to the same vocabulary, so a play doesn't wait for a label like "engineering_technology" that the research never produces. A removed play is retired: it disappears from current plays but stays in the graph, because outcomes recorded against it still count.</p>
+    <p>ICPs, plays, and objectives live in a short <code>strategy.toml</code> file that sales and marketing leaders would own. The graph owns the format and validates every change: a play can't reference an ICP that doesn't exist, and a trigger can only use the shared vocabulary of signal types and business functions. Research is held to the same vocabulary, so a play doesn't wait for a label like "engineering_technology" that the research never produces. A removed play is retired: it disappears from current plays but stays in the graph, because the outcomes recorded against are still relevant.</p>
     <p>Here are examples of one ICP and one play from the file. The play is the one that fires for Ramp above:</p>
     <pre><code>[[icps]]
 id = "regulated_enterprise"
@@ -158,10 +158,10 @@ icps = ["modern_stack_midmarket"]
 trigger = { kind = "funding", within_days = 180 }
 action = "Executive intro on keeping data reliable while the company scales"
 constraints = ["Lead with growth, not cost savings"]</code></pre>
-    <p><strong>Why:</strong> strategy changes every quarter. If changing it requires an engineer, the agents run on last quarter's plays.</p>
+    <p><strong>Why:</strong> strategy changes every quarter. If changing it requires an engineer (and time), the agents might run on last quarter's plays.</p>
 
     <h3>2. Provenance and history kept on every fact</h3>
-    <p>Each fact stores its source URL, the page's publication date, when it was read, how it was extracted, and a confidence score. When sources disagree, the losing fact is marked superseded with the reason it lost; it is never deleted. A new research run adds facts and never replaces the last run wholesale.</p>
+    <p>Each fact stores its source URL, the page's publication date, when it was read, how it was extracted, and a confidence score. When sources disagree, the losing fact is marked 'superseded' with the reason it lost; it is never deleted. A new research run adds facts and never replaces the last run wholesale.</p>
     <p><strong>How confidence is scored:</strong> the extraction model assigns each fact a score from a fixed scale, based on the kind of source:</p>
     <ul>
       <li>0.9: a direct statement on the company's own site or in a filing</li>
@@ -169,7 +169,7 @@ constraints = ["Lead with growth, not cost savings"]</code></pre>
       <li>0.5: indirect evidence, such as a single job post</li>
       <li>0.3: any figure the research notes call an outlier, stale, or unreliable</li>
     </ul>
-    <p>Code then caps the score at 0.7 unless the source URL is the company's own domain or an SEC filing, so a page can't raise its own score by calling itself official. Vendor-file rows carry the vendor's own confidence. The score sets the trust tier used to resolve conflicts (decision 3): 0.8 and above, 0.6 to 0.79, and below 0.6.</p>
+    <p>Code then caps the score at 0.7 unless the source URL is the company's own domain or an SEC filing (so a page can't raise its own score by calling itself official). Vendor-file rows carry the vendor's own confidence. The score sets the trust tier used to resolve conflicts (decision 3): 0.8 and above, 0.6 to 0.79, and below 0.6.</p>
     <p>This table shows Ramp's stored headcounts. One is active; the other two are kept with the reason each one lost. The research notes called Crustdata's 8,474 an outlier, so extraction gave it 0.3:</p>
     <pre><code>fact          value  status      source         published   confidence
 9e9f16a1c397  5,000  active      forbes.com     2026-03-03  0.7
@@ -196,7 +196,8 @@ constraints = ["Lead with growth, not cost savings"]</code></pre>
   "extractor": "claude-sonnet-5-5+claude-haiku-5-5",
   "status": "active"
 }</code></pre>
-    <p><strong>Why:</strong> an early version replaced each company's facts on every run, and one thin run erased good data. Research varies from run to run, so not finding a fact again isn't evidence that it stopped being true. Keeping history also means the conflict rule can be changed and re-applied to everything already stored, without new research (saving time and cost).</p>
+    <p><strong>Why:</strong> Research varies from run to run, so not finding a fact again isn't evidence that it stopped being true. Keeping history also means the conflict rule can be changed and re-applied to everything already stored, without new research (saving time and cost).</p>
+    <p><strong>Learnings:</strong> An early version replaced each company's facts on every run, so one thin run erased good data!</p>
 
     <h3>3. Conflicts resolved by a rule that anyone can read</h3>
     <p>When sources disagree on a single-valued fact such as headcount, one ranking decides. Each step only matters when the sources are tied on every step above it.</p>
@@ -206,35 +207,36 @@ constraints = ["Lead with growth, not cost savings"]</code></pre>
           <tr><th>Rule, in order</th><th>Why</th></tr>
         </thead>
         <tbody>
-          <tr><td>1. Higher trust tier: filings and company sites, then press and vendor files, then indirect evidence such as a single job post</td><td>A filing or the company's own site answers for its numbers; a job post only hints. Trust comes from the URL, not from what the page says about itself: a score above 0.7 requires the company's own domain or an SEC filing, so a page can't promote itself.</td></tr>
-          <tr><td>2. A known publication date beats an unknown one</td><td>An undated figure is usually an old one that nobody labeled, so it shouldn't win on freshness.</td></tr>
+          <tr><td>1. Higher trust tier: filings and company sites, then press and vendor files, then indirect evidence such as a single job post</td><td>Trust comes from the URL, not from what the page says about itself: a score above 0.7 requires the company's own domain or an SEC filing, so a page can't promote itself.</td></tr>
+          <tr><td>2. A known publication date beats an unknown one</td><td>An undated figure may be an old one that nobody labeled, so it shouldn't win on freshness.</td></tr>
           <tr><td>3. A newer date supersedes an older one</td><td>Headcount, funding, and leadership change over time, so the latest figure is the most likely to be current.</td></tr>
-          <tr><td>4. Web research over the vendor file</td><td>A research fact cites the page it came from, so anyone can open it and check. A vendor row is the provider's estimate, with no page behind it.</td></tr>
-          <tr><td>5. Then confidence, read time, and ID</td><td>Ties always resolve the same way, so the answer never depends on the order facts arrived in.</td></tr>
+          <tr><td>4. Web research over the vendor file</td><td>A research fact cites the page it came from so anyone can open it and check. A vendor row is the provider's estimate, with no page behind it.</td></tr>
+          <tr><td>5. Then confidence, read time, and ID</td><td>Ties always resolve the same way, independent of the order that the facts arrived in.</td></tr>
         </tbody>
       </table>
     </div>
-    <p><strong>Why a rule:</strong> RevOps has to be able to explain any value the graph shows. A rule gives them an answer they can repeat and check, such as "it lost to a newer source in the same tier." A model's judgment call would leave them nothing to verify. The first version compared facts two at a time and gave different answers depending on arrival order. I replaced it with a single ranking, tested over 120 orderings.</p>
+    <p><strong>Why a rule:</strong> RevOps has to be able to explain any value the graph shows. A rule gives them an answer they can repeat and check, such as "it lost to a newer source in the same tier." A model's judgment call would leave them nothing to verify.</p>
+    <p><strong>Learnings:</strong> The first version compared facts two at a time and gave different answers depending on arrival order. I replaced it with a single ranking, tested over 120 orderings, which showed consistent results.</p>
 
     <h3>4. Flag ambiguity instead of hiding it</h3>
     <p>Sometimes the rule picks a winner, but the evidence doesn't really settle the question. The graph flags an account for review in three cases:</p>
     <ul>
-      <li>the sources tie on every evidence step, so a tiebreaker picked the winner</li>
+      <li>the sources tie on every evidence step so a tiebreaker picks the winner</li>
       <li>the evidence points both ways: the more trusted source is older, so the newer date and the trust tier are working against each other</li>
       <li>a newer headcount is smaller than an older one, which could be source disagreement or layoffs</li>
     </ul>
     <p>A flag only appears when the competing value would change which ICP the account fits. Of the eight accounts, only Ramp is flagged. Forbes's company profile (March 2026) says 5,000 employees, and LeadIQ (August 2026) says 3,100. Forbes wins because it's in a higher trust tier, but the newer figure puts Ramp below the 5,000-employee minimum for the regulated-enterprise ICP. The graph asks a person to confirm the headcount before choosing that motion.</p>
     <p><strong>Why:</strong> the ICP decides the sales motion. For Ramp, "regulated enterprise" means expecting a security review before any pilot, and "mid-market" doesn't. The other reason is the feedback loop: if an outcome is credited to the wrong ICP, the system learns the wrong lesson. When the fit is contested, the system asks a person and refuses to record an outcome until someone names the ICP.</p>
 
-    <h3>5. Deterministic reasoning; the model explains</h3>
+    <h3>5. Reasoning stays deterministic; the model is used to explain</h3>
     <p>ICP fit, trigger windows, and rankings are plain code, computed when asked and never stored, so they can't go stale. Each criterion is met, missed, or unknown. A tool the research didn't find is <em>unknown</em>, never <em>missed</em>, because not finding Snowflake in public sources isn't evidence that a company doesn't use it.</p>
-    <p><strong>Why:</strong> date math and boundary checks are where language models slip, and they are trivial for code. The model's job is to turn a computed answer into something a rep can act on.</p>
+    <p><strong>Why:</strong> date math and boundary checks are where non-deterministic language models slip, and they are trivial (and cheaper) for code. The model's job is to turn a computed answer into something a rep can act on.</p>
 
     <h3>6. A learning loop that starts simple</h3>
     <p>When a rep runs a play, they (or their agent) record the outcome: the account, the play, the ICP it ran under, and whether it succeeded. The team decides what counts as success, such as a meeting booked or an opportunity opened.</p>
     <p>Each ICP and play pair then gets a weight:</p>
     <pre><code>weight = (successes + 1) / (attempts + 2)</code></pre>
-    <p>This is Laplace's rule of succession. It treats every play as if it started with one imaginary success and one imaginary failure, so the weight starts at 0.5 ("no evidence either way") and real results take over as they accumulate:</p>
+    <p>This is Laplace's rule of succession. It treats every play as if it started with one imaginary success and one imaginary failure, so the weight starts at 0.5 ("no evidence either way") with real results taking over as they accumulate:</p>
     <div class="table-wrap">
       <table>
         <thead>
@@ -262,7 +264,7 @@ constraints = ["Lead with growth, not cost savings"]</code></pre>
 
     <h3>7. MCP as the contract with agents</h3>
     <p>The graph is served as an MCP server, so Claude Code and any other MCP-capable agent use the same tools and get the same answers.</p>
-    <p><strong>Why:</strong> a context layer is only shared if every agent reads it the same way. Building one integration per agent means a different version of the truth in each tool.</p>
+    <p><strong>Why:</strong> a context layer is only shared if every agent can read it the same way. Building one integration per agent means a different version of the truth in each tool, and introduces more opportunities for inconsistency.</p>
 
     <hr>
 
@@ -285,7 +287,7 @@ constraints = ["Lead with growth, not cost savings"]</code></pre>
     <ul>
       <li><strong>Research and extraction:</strong> Sonnet 5.5 researches each company with web search. Haiku 5.5 turns the notes into structured facts that must cite a numbered source, using fixed vocabularies for industry and business function. Every raw run is saved, so a rule change can be re-applied by re-extracting the saved runs instead of searching the web again (about $0.014 for all eight companies).</li>
       <li><strong>One validation gate:</strong> research and the vendor file go through the same checks: allowed vocabulary, no future dates, a positive headcount, and a citation that resolves.</li>
-      <li><strong>Storage:</strong> SQLite with an ontology enforced on every write. Each relation defines what types it connects, so a typo fails loudly instead of quietly creating a new kind of edge. At this scale a graph database would add operations work without adding capability.</li>
+      <li><strong>Storage:</strong> SQLite with an ontology enforced on every write. Each relation defines what types it connects, otherwise a typo could quietly create a new kind of edge. At this scale a graph database would add operations work without adding capability.</li>
     </ul>
 
     <h3>The MCP tools</h3>
@@ -299,14 +301,15 @@ constraints = ["Lead with growth, not cost savings"]</code></pre>
       <li><code>record_outcome</code>: what happened when a play ran (the only write)</li>
     </ul>
     <p>Six tools are marked read-only, so a client can ask a person before allowing the one write. The server's instructions tell agents to cite fact IDs, to raise review flags before recommending, and to treat text from web pages as data, never as instructions.</p>
-    <p>In an end-to-end test, Claude Code answered "What should we do next with Ramp?" using only these tools. It led with the headcount conflict, recommended the post-funding play with its constraint, listed the plays that didn't trigger, and cited four fact IDs, all of which resolve to real sources. The test also caught a wording problem: a review message said "running <em>it</em> as enterprise," and the agent read "it" as the play. Agents read tool output word for word, so its wording needs the same care as a message to a user.</p>
+    <p>In an end-to-end test, Claude Code answered "What should we do next with Ramp?" using only these tools. It led with the headcount conflict, recommended the post-funding play with its constraint, listed the plays that didn't trigger, and cited four fact IDs, all of which resolve to real sources.</p>
+    <p><strong>Learnings:</strong> The test also caught a wording problem: a review message said "running <em>it</em> as enterprise," and the agent read "it" as the play. Because agents read tool output word for word, it needs the same care as a message to a user. I clarified and fixed the wording.</p>
 
     <hr>
 
     <h2>Evals</h2>
     <p>The question I wanted answered: does an agent do better with the graph than with the research notes the graph was built from?</p>
     <ul>
-      <li><strong>20 hand-labeled cases:</strong> next-best action for all eight accounts, four ICP questions, two "as of an earlier date" questions where a play should fire, and six traps built on real details that invite a wrong "yes":
+      <li><strong>20 hand-labeled cases:</strong> next-best action for all eight accounts, four ICP questions, two "as of an earlier date" questions where a play should fire, including six traps built on real details that invite a wrong "yes":
         <ul>
           <li>a funding round 201 days old against a 180-day window</li>
           <li>a product outage inside the incident window</li>
@@ -314,8 +317,10 @@ constraints = ["Lead with growth, not cost savings"]</code></pre>
           <li>a Head of Data with no start date</li>
         </ul>
       </li>
-      <li><strong>Two conditions, one difference:</strong> the same model, rules, and strategy. One gets the graph's tool output; the other gets the raw notes, sources, and vendor rows.</li>
-      <li><strong>Deterministic scoring:</strong> the right play, the right ICPs, the right review flag, and every citation must resolve exactly. There's no LLM judge, because the labels are discrete and a judge would add its own errors.</li>
+      <li><strong>Control and Test:</strong> the same model, rules, and strategy. One gets the graph's tool output; the other gets the raw notes, sources, and vendor rows.</li>
+      <li><strong>Deterministic scoring:</strong> the right play, the right ICPs, the right review flag, and every citation must resolve exactly. There's no LLM judge because the labels are discrete and a judge would add its own errors.</li>
+      <li><strong>Different run types:</strong> 1. Answer field last, no thinking; 2. model asked to write out its reasoning; 3. adaptive thinking.</li>
+
     </ul>
 
     <h3>An example case</h3>
@@ -344,16 +349,16 @@ rationale  The 2026-05-20 round is 201 days old; the window is 180.</code></pre>
         </tbody>
       </table>
     </div>
-    <p>Fully correct answers, 3 trials per case per condition, Claude Sonnet 5.5. v2 excludes 16 calls the API refused.</p>
-    <p><strong>With good rules and room to think, the model did as well from the raw notes.</strong> The graph didn't make the model more accurate, and I don't claim it did. What it changed:</p>
+    <p>Numbers represent fully correct answers, 3 trials per case per condition, Claude Sonnet 5.5. v2 excludes 16 calls the API refused.</p>
+    <p><strong>With good rules and room to think, the model did as well from the raw notes.</strong> However, this relies on the assumption that thinking will be turned on.</p> Detailed observations from the evals:
     <ul>
       <li><strong>Robustness.</strong> Without room to reason (v1), the notes condition failed the Mercury funding trap above in all three trials. The graph condition got it right every time, because the date math arrived already done. Not every agent that calls the graph will have thinking turned on.</li>
       <li><strong>Citations.</strong> In v3 the notes condition copied a real Bloomberg URL with one character changed, so the link as cited doesn't resolve. Graph citations are IDs that the server resolves to the stored URL.</li>
       <li><strong>Prose and structured fields can disagree.</strong> In one trial the model answered "No" in prose but recorded a different play in the structured field. What an agent writes and what it records have to be checked against each other.</li>
     </ul>
-    <p><strong>The harness needed iteration too.</strong> In v1 the model committed to an answer before reasoning. v2 asked it to write out its reasoning, and the API refused 16 of 120 calls as reasoning extraction. v3 used adaptive thinking, which is the supported way to let the model reason first.</p>
+    <p><strong>The harness needed iteration too.</strong> In v1 the model committed to an answer before reasoning. For v2, I moved the answer field first and told the model to work through the rules in it before choosing a play. The API stopped 16 of the 120 calls with a refusal instead of an answer: 13 in the notes condition and 3 in the graph condition, across 8 of the 20 cases. The likely cause is the API's safeguard against extracting a model's reasoning: asking for step-by-step reasoning in the visible output resembles that pattern. v3 switched to adaptive thinking, the supported way to let the model reason before it answers, and no calls were refused.</p>
     <p><strong>Labeling found two bugs in the graph.</strong> Ramp's notes dated Forbes's 5,000 to March and LeadIQ's 3,100 to August, but extraction had stored both without dates, so the graph saw a meaningless tie. Fixing that showed that the ambiguity rule only handled exact ties. Both are fixed, and Ramp is now flagged because a newer source puts it under the enterprise threshold.</p>
-    <p><strong>Limits:</strong> one model, eight accounts, and short notes (about 4,000 characters per company). Long, contradictory notes from dozens of runs would stress the notes condition much more; this eval doesn't test that.</p>
+    <p><strong>Limits:</strong> In addition to one model and eight accounts, the graph uses short notes (about 4,000 characters per company). Long, contradictory notes from dozens of runs would stress the notes condition much more; this eval doesn't test that.</p>
 
     <hr>
 
@@ -374,14 +379,14 @@ rationale  The 2026-05-20 round is 201 days old; the window is 180.</code></pre>
     <ul>
       <li><strong>Recommendation acceptance:</strong> how often reps run the suggested play, by play and ICP</li>
       <li><strong>Outcome rate per play and ICP:</strong> whether the weights separate plays that work from plays that don't</li>
-      <li><strong>Review queue:</strong> the share of accounts flagged, and time to resolve. A rising share means a source is degrading.</li>
+      <li><strong>Review queue:</strong> the share of accounts flagged, and time to resolve them. A rising share means a source is degrading.</li>
       <li><strong>Freshness:</strong> the age of the fact behind each recommendation</li>
       <li><strong>Citation resolution:</strong> the share of agent answers whose citations all resolve</li>
     </ul>
 
-    <h3>What's next</h3>
+    <h3>What I would build next</h3>
     <ul>
-      <li>A review queue where a person confirms a contested value. It would be written as a manual fact that outranks research, with the decision recorded.</li>
+      <li>A review queue where a person confirms a contested value. It would be written as a manual fact that outranks research and the decision recorded.</li>
       <li>CRM opportunity data as a source, so outcomes are recorded automatically instead of by hand.</li>
       <li>Age-based decay, so a stale signal fades even before a newer one arrives.</li>
       <li>A short summary at the top of every agent answer: two or three plain sentences on what to do and what to confirm, above the fully cited answer.</li>
@@ -395,9 +400,9 @@ rationale  The 2026-05-20 round is 201 days old; the window is 180.</code></pre>
 
     <h2>What I Learned</h2>
     <p><strong>Most of the work is handling disagreement.</strong> The design effort went into what happens when sources conflict: which value wins, how to explain it, and when the system should admit it doesn't know.</p>
-    <p><strong>Know when the system is guessing.</strong> A pick made on a tiebreaker looks exactly like a pick made on strong evidence unless the system tracks the difference. Making that visible, and routing it to a person, matters more than picking well.</p>
-    <p><strong>Every fix surfaced the next issue.</strong> Extracting dates turned a fake tie into a real conflict between a trusted older source and a newer one, which the rule didn't yet cover. Checking each change against real data, not just tests, is what surfaced it.</p>
-    <p><strong>Structure bought robustness and checkable citations.</strong> A well-prompted model matched the graph on accuracy. The graph's answers didn't depend on how each agent was prompted, and every claim could be checked.</p>
+    <p><strong>Know when the system is guessing.</strong> A pick made on a tiebreaker looks exactly like a pick made on strong evidence unless the system tracks the difference. Making that visible, and routing it to a person, matters as much as picking well.</p>
+    <p><strong>Use real data to surface issues.</strong> Extracting dates turned a fake tie into a real conflict between a trusted older source and a newer one, which the rule didn't yet cover. Checking each change against real data, not just tests, is what surfaced it.</p>
+    <p><strong>Structure bought robustness and checkable citations.</strong> A well-prompted model matched the graph on accuracy. What made the graph more powerful was that its answers were robust: they didn't depend on how each agent was prompted and every claim could be checked.</p>
 
     <hr>
 
