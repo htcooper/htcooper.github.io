@@ -364,7 +364,7 @@ rationale  The 2026-05-20 round is 201 days old; the window is 180.</code></pre>
     <hr>
 
     <h2>Hardening</h2>
-    <p>Before building the reasoning layer, I had an independent agent review all of the logic for edge cases, with no hints about what I suspected. It found 22 issues, each backed by an offline reproduction, and I re-ran four of them myself before fixing anything. Each one became a regression test (180 offline tests in total). Examples:</p>
+    <p>Before building the reasoning layer, I had an independent agent review all of the logic for edge cases, with no hints about what I suspected. It found 22 issues, each backed by an offline reproduction, and I re-ran four of them myself before fixing anything. Each one became a regression test (181 offline tests in total). Examples:</p>
     <ul>
       <li>The vendor file skipped the checks research had to pass. A 2099 "as of" date would have won every freshness comparison forever.</li>
       <li>Excel's byte-order mark made the vendor loader reject every row.</li>
