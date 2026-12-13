@@ -713,6 +713,12 @@ details > *:not(summary) {
   height: auto;
 }
 
+/* Caption under a video: same width as the clip, close beneath it */
+p.video-caption {
+  max-width: 800px;
+  margin: -16px auto 32px;
+}
+
 /* --- Flow Diagram (inline SVG) --- */
 .flow-diagram {
   max-width: 560px;

@@ -61,7 +61,7 @@
         <source src="../assets/videos/gtm-context-graph-demo.mp4" type="video/mp4">
       </video>
     </div>
-    <p class="text-secondary">Claude Code answering from the graph over MCP. Each ID in parentheses is a stored fact with its source.</p>
+    <p class="text-secondary video-caption">Claude Code answering from the graph over MCP. Each ID in parentheses is a stored fact with its source.</p>
 
     <hr>
 
@@ -163,7 +163,7 @@ constraints = ["Lead with growth, not cost savings"]</code></pre>
         <source src="../assets/videos/gtm-context-graph-strategy-edit.mp4" type="video/mp4">
       </video>
     </div>
-    <p class="text-secondary">A sales leader asks Claude Code to widen the post-funding window from 180 to 240 days. After the reload, Mercury's May funding round, which fell outside the old window, now triggers the play. An edit that names an undefined customer profile is rejected, and the graph is left unchanged.</p>
+    <p class="text-secondary video-caption">A sales leader asks Claude Code to widen the post-funding window from 180 to 240 days. After the reload, Mercury's May funding round, which fell outside the old window, now triggers the play. An edit that names an undefined customer profile is rejected, and the graph is left unchanged.</p>
     <p><strong>Why:</strong> strategy changes every quarter. If changing it requires an engineer (and time), the agents might run on last quarter's plays.</p>
 
     <h3>2. Provenance and history kept on every fact</h3>
@@ -269,7 +269,7 @@ constraints = ["Lead with growth, not cost savings"]</code></pre>
         <source src="../assets/videos/gtm-context-graph-learning-loop.mp4" type="video/mp4">
       </video>
     </div>
-    <p class="text-secondary">A rep logs that Ramp took the meeting. The post-funding play's weight for mid-market accounts rises from 0.50 to 0.67.</p>
+    <p class="text-secondary video-caption">A rep logs that Ramp took the meeting. The post-funding play's weight for mid-market accounts rises from 0.50 to 0.67.</p>
     <p>For sales leaders, the weights show which plays work for which segment. A play whose weight keeps falling after a dozen tries is a candidate to rewrite or retire in the strategy file.</p>
     <p><strong>Why this formula:</strong> a raw success rate jumps to 100% or 0% on the first result, so a play that failed once would sink to the bottom on a single data point. Weights are kept per ICP because the same play can work for mid-market accounts and fail for enterprise ones.</p>
     <p><strong>Why not a learned model:</strong> with no outcome history, there's nothing to learn from, and a counting rule can be audited from day one. It also ignores everything except the play and the ICP (who ran it, timing, deal size), so once there's real volume, it's the first thing I'd replace.</p>
