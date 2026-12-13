@@ -158,6 +158,12 @@ icps = ["modern_stack_midmarket"]
 trigger = { kind = "funding", within_days = 180 }
 action = "Executive intro on keeping data reliable while the company scales"
 constraints = ["Lead with growth, not cost savings"]</code></pre>
+    <div class="video-container" style="max-width: 800px;">
+      <video controls loop muted playsinline preload="metadata" poster="../assets/images/work/gtm-context-graph/strategy-edit-ss.png" aria-label="Claude Code widens the post-funding play's window from 180 to 240 days in strategy.toml and reloads it; Mercury's post-funding play now fires. A second edit adds an undefined ICP, smb_startup, and the reload is rejected with an error, leaving the graph unchanged">
+        <source src="../assets/videos/gtm-context-graph-strategy-edit.mp4" type="video/mp4">
+      </video>
+    </div>
+    <p class="text-secondary">A sales leader asks Claude Code to widen the post-funding window from 180 to 240 days. After the reload, Mercury's May funding round, which fell outside the old window, now triggers the play. An edit that names an undefined customer profile is rejected, and the graph is left unchanged.</p>
     <p><strong>Why:</strong> strategy changes every quarter. If changing it requires an engineer (and time), the agents might run on last quarter's plays.</p>
 
     <h3>2. Provenance and history kept on every fact</h3>
@@ -258,6 +264,12 @@ constraints = ["Lead with growth, not cost savings"]</code></pre>
       <li><strong>See the ranking change.</strong> The next time the rep asks their agent about a mid-market account that triggers both the post-funding and new-data-leader plays, the agent lists post-funding first (0.67 against 0.5) and notes that it worked the last time it ran.</li>
       <li><strong>No math required.</strong> The rep sees plays in order with their track record. The formula stays behind the scenes.</li>
     </ol>
+    <div class="video-container" style="max-width: 800px;">
+      <video controls loop muted playsinline preload="metadata" poster="../assets/images/work/gtm-context-graph/learning-loop-ss.png" aria-label="Claude Code logs that Ramp took the meeting from the post-funding intro; the play's weight goes from 0.5 to 0.67, filed under the mid-market ICP">
+        <source src="../assets/videos/gtm-context-graph-learning-loop.mp4" type="video/mp4">
+      </video>
+    </div>
+    <p class="text-secondary">A rep logs that Ramp took the meeting. The post-funding play's weight for mid-market accounts rises from 0.50 to 0.67.</p>
     <p>For sales leaders, the weights show which plays work for which segment. A play whose weight keeps falling after a dozen tries is a candidate to rewrite or retire in the strategy file.</p>
     <p><strong>Why this formula:</strong> a raw success rate jumps to 100% or 0% on the first result, so a play that failed once would sink to the bottom on a single data point. Weights are kept per ICP because the same play can work for mid-market accounts and fail for enterprise ones.</p>
     <p><strong>Why not a learned model:</strong> with no outcome history, there's nothing to learn from, and a counting rule can be audited from day one. It also ignores everything except the play and the ICP (who ran it, timing, deal size), so once there's real volume, it's the first thing I'd replace.</p>
@@ -269,21 +281,83 @@ constraints = ["Lead with growth, not cost savings"]</code></pre>
     <hr>
 
     <h2>How It Works</h2>
-    <pre><code>strategy.toml (ICPs, plays, objectives)       vendor enrichment file
-        │  validated, versioned                       │  same checks as research
-        ▼                                             ▼
-   ┌──────────────────────── SQLite graph ────────────────────────┐
-   │ typed nodes: account · icp · play · objective                │
-   │ facts: industry · headcount · tools · dated signals          │
-   │ every fact: source URL, published date, read date, confidence│
-   │ outcomes: account × play × ICP                               │
-   └──────────────────────────────────────────────────────────────┘
-        ▲                                             │
-        │ research (Sonnet 5.5 + web search)          │ reasoning: ICP fit,
-        │ → extraction (Haiku 5.5, JSON schema)       │ triggers, conflicts,
-        │ → validation → conflict rule                │ next-best action
-                                                      ▼
-                                MCP server (7 tools) → Claude Code / any agent</code></pre>
+    <figure class="flow-diagram">
+      <svg viewBox="0 0 440 516" role="img" aria-labelledby="flow-title flow-desc" xmlns="http://www.w3.org/2000/svg">
+        <title id="flow-title">How the GTM context graph works</title>
+        <desc id="flow-desc">Three sources feed the graph. The strategy file, with ICPs, plays, and objectives, is validated when it loads and goes straight into the graph. Web research (Sonnet 5.5 with web search, then Haiku 5.5 extracting facts) and the vendor enrichment file both pass one validation gate and the conflict rule. The SQLite graph holds accounts, ICPs, plays, and objectives as typed nodes, every fact with its source URL, dates, and confidence, and outcomes by account, play, and ICP. Reasoning in code computes ICP fit, triggers, conflicts, and the next-best action. An MCP server with 7 tools, 6 of them read-only plus record_outcome, serves Claude Code or any MCP agent.</desc>
+        <defs>
+          <marker id="flow-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0 0 L10 5 L0 10 z" fill="#a0a8b8"/>
+          </marker>
+        </defs>
+        <style>
+          .fd-box { fill: #22252e; stroke: #3a4050; stroke-width: 1.5; }
+          .fd-core { fill: #22252e; stroke: #3ecfcf; stroke-width: 2; }
+          .fd-line { stroke: #a0a8b8; stroke-width: 1.5; fill: none; }
+          .fd-title { fill: #f0f2f5; font: 600 15px 'Fira Sans', sans-serif; }
+          .fd-text { fill: #a0a8b8; font: 400 13px 'Fira Sans', sans-serif; }
+          .fd-label { fill: #a0a8b8; font: italic 400 13px 'Fira Sans', sans-serif; }
+        </style>
+
+        <!-- Sources -->
+        <rect class="fd-box" x="1" y="1" width="134" height="92" rx="8"/>
+        <text class="fd-title" x="68" y="26" text-anchor="middle">Strategy file</text>
+        <text class="fd-text" x="68" y="48" text-anchor="middle">ICPs, plays, and</text>
+        <text class="fd-text" x="68" y="64" text-anchor="middle">objectives, owned</text>
+        <text class="fd-text" x="68" y="80" text-anchor="middle">by the business</text>
+
+        <rect class="fd-box" x="153" y="1" width="134" height="92" rx="8"/>
+        <text class="fd-title" x="220" y="26" text-anchor="middle">Web research</text>
+        <text class="fd-text" x="220" y="48" text-anchor="middle">Sonnet 5.5 with</text>
+        <text class="fd-text" x="220" y="64" text-anchor="middle">web search; Haiku 5.5</text>
+        <text class="fd-text" x="220" y="80" text-anchor="middle">extracts the facts</text>
+
+        <rect class="fd-box" x="305" y="1" width="134" height="92" rx="8"/>
+        <text class="fd-title" x="372" y="26" text-anchor="middle">Vendor file</text>
+        <text class="fd-text" x="372" y="48" text-anchor="middle">Enrichment rows</text>
+        <text class="fd-text" x="372" y="64" text-anchor="middle">from a data</text>
+        <text class="fd-text" x="372" y="80" text-anchor="middle">provider</text>
+
+        <!-- Research and vendor into the gate -->
+        <line class="fd-line" x1="220" y1="93" x2="220" y2="122" marker-end="url(#flow-arrow)"/>
+        <line class="fd-line" x1="372" y1="93" x2="372" y2="122" marker-end="url(#flow-arrow)"/>
+
+        <rect class="fd-box" x="153" y="124" width="286" height="58" rx="8"/>
+        <text class="fd-title" x="296" y="148" text-anchor="middle">Validation gate → conflict rule</text>
+        <text class="fd-text" x="296" y="168" text-anchor="middle">The same checks for both sources</text>
+
+        <!-- Strategy straight to the graph -->
+        <line class="fd-line" x1="68" y1="93" x2="68" y2="214" marker-end="url(#flow-arrow)"/>
+        <text class="fd-label" x="78" y="148">validated</text>
+        <text class="fd-label" x="78" y="164">on load</text>
+
+        <line class="fd-line" x1="296" y1="182" x2="296" y2="214" marker-end="url(#flow-arrow)"/>
+
+        <!-- Graph -->
+        <rect class="fd-core" x="1" y="216" width="438" height="100" rx="8"/>
+        <text class="fd-title" x="220" y="242" text-anchor="middle">SQLite graph</text>
+        <text class="fd-text" x="220" y="264" text-anchor="middle">Accounts, ICPs, plays, and objectives as typed nodes</text>
+        <text class="fd-text" x="220" y="282" text-anchor="middle">Every fact with its source URL, dates, and confidence</text>
+        <text class="fd-text" x="220" y="300" text-anchor="middle">Outcomes by account, play, and ICP</text>
+
+        <!-- Reasoning -->
+        <line class="fd-line" x1="140" y1="316" x2="140" y2="372" marker-end="url(#flow-arrow)"/>
+        <text class="fd-label" x="152" y="340">Reasoning in code: ICP fit, triggers,</text>
+        <text class="fd-label" x="152" y="357">conflicts, and next-best action</text>
+
+        <!-- MCP server -->
+        <rect class="fd-box" x="1" y="374" width="438" height="58" rx="8"/>
+        <text class="fd-title" x="220" y="398" text-anchor="middle">MCP server · 7 tools</text>
+        <text class="fd-text" x="220" y="418" text-anchor="middle">6 read-only, plus record_outcome to log results</text>
+
+        <!-- Agents -->
+        <line class="fd-line" x1="140" y1="434" x2="140" y2="468" marker-start="url(#flow-arrow)" marker-end="url(#flow-arrow)"/>
+        <text class="fd-label" x="152" y="456">tool calls</text>
+
+        <rect class="fd-box" x="1" y="470" width="438" height="44" rx="8"/>
+        <text class="fd-title" x="220" y="497" text-anchor="middle">Claude Code or any MCP agent</text>
+      </svg>
+    </figure>
     <ul>
       <li><strong>Research and extraction:</strong> Sonnet 5.5 researches each company with web search. Haiku 5.5 turns the notes into structured facts that must cite a numbered source, using fixed vocabularies for industry and business function. Every raw run is saved, so a rule change can be re-applied by re-extracting the saved runs instead of searching the web again (about $0.014 for all eight companies).</li>
       <li><strong>One validation gate:</strong> research and the vendor file go through the same checks: allowed vocabulary, no future dates, a positive headcount, and a citation that resolves.</li>
