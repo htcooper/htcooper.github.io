@@ -63,10 +63,32 @@
     </div>
     <p class="text-secondary video-caption">Claude Code answering from the graph over MCP. Each ID in parentheses is a stored fact with its source.</p>
 
+    <section class="at-a-glance" aria-labelledby="at-a-glance">
+      <h2 id="at-a-glance">At a glance</h2>
+      <ul>
+        <li><strong>Problem:</strong> Sales teams are handing account research to AI agents, but strategy lives in decks, and account facts come from sources that disagree. An agent guesses at the strategy, or picks one fact silently and recommends with full confidence.</li>
+        <li><strong>What I built:</strong> A context graph that joins a sales strategy file with sourced account facts and serves both over MCP. Any agent can ask what to do next with an account and get the play, the facts behind it, and what should be confirmed by a person first.</li>
+        <li><strong>What I found:</strong> With good rules and room to think, the model did as well from the raw research notes. The graph's advantage was robustness: it does the date math and rule checks in code before the model sees them, so a correct answer doesn't depend on the agent having thinking turned on or being prompted well. Without room to reason, the notes condition failed a funding-window trap in all three trials, and the graph condition passed. Every graph citation also resolves to its stored source.</li>
+        <li><strong>The product bet:</strong> Keep the reasoning in rules that RevOps can explain, and route ambiguity to a person instead of hiding it.</li>
+      </ul>
+    </section>
+    <p class="jump-links__label" id="jump-label">Jump to each section:</p>
+    <nav class="jump-links" aria-labelledby="jump-label">
+      <a href="#why">Why I built this</a>
+      <a href="#scenario">Scenario</a>
+      <a href="#what-it-does">What it does</a>
+      <a href="#how-it-works">How it works</a>
+      <a href="#decisions">Product decisions</a>
+      <a href="#evals">Evals</a>
+      <a href="#hardening">Hardening</a>
+      <a href="#production">In production</a>
+      <a href="#learned">What I learned</a>
+    </nav>
+
     <hr>
 
 
-    <h2>Why I Built This</h2>
+    <h2 id="why">Why I Built This</h2>
     <p>Sales teams are starting to hand account research and next steps to AI agents. The agents are only as good as the context they get, and in many companies that context is split in two:</p>
     <ul>
       <li><strong>Strategy</strong> (whom we sell to, which plays we run, and when we run them) lives in decks and in sales leaders' heads, where no agent can read it.</li>
@@ -75,9 +97,10 @@
     <p>An agent given only the facts guesses at the strategy. An agent given conflicting facts picks one silently and recommends with full confidence. A sales rep who acts on that recommendation can open with the wrong motion.</p>
     <p>I wanted to find out what a shared context layer needs to fix this: one place where strategy and sourced facts meet that uses rules that any agent can call and any person can audit.</p>
 
+    <p class="back-to-top"><a href="#jump-label">↑ Back to top</a></p>
     <hr>
 
-    <h2>The Scenario: Lumenfold</h2>
+    <h2 id="scenario">The Scenario: Lumenfold</h2>
     <p>To test the idea, I created a fictional seller, Lumenfold. Lumenfold sells a data-observability platform that alerts data teams when pipelines break or data goes stale. Its buyers are companies whose data teams work on a modern stack such as Snowflake, Databricks, BigQuery, or dbt.</p>
 
     <p><strong>What Lumenfold wants as a company:</strong></p>
@@ -96,9 +119,10 @@
 
     <p>The accounts are eight real companies (Airtable, Faire, Mercury, Notion, Oscar Health, Plaid, Ramp, and SoFi), researched from public web sources only. No data about individual people is collected.</p>
 
+    <p class="back-to-top"><a href="#jump-label">↑ Back to top</a></p>
     <hr>
 
-    <h2>What It Does</h2>
+    <h2 id="what-it-does">What It Does</h2>
     <p>Ask "What should we do next with Ramp?" and the graph returns:</p>
     <ul>
       <li>the plays that have triggered, the facts behind them, and the constraints that come with each play</li>
@@ -134,153 +158,10 @@ REVIEW      regulated_enterprise depends on employee_count:
       <li><strong>Record the outcome afterward</strong>, under the ICP the play ran as. That updates the play's weight for the next mid-market account that raises a round.</li>
     </ol>
 
+    <p class="back-to-top"><a href="#jump-label">↑ Back to top</a></p>
     <hr>
 
-    <h2>Product Decisions</h2>
-    <p>Each of these choices came down to two questions: who has to trust this output, and what do they need in order to trust it?</p>
-
-    <h3>1. Strategy is a file the business owns</h3>
-    <p>ICPs, plays, and objectives live in a short <code>strategy.toml</code> file that sales and marketing leaders would own. The graph owns the format and validates every change: a play can't reference an ICP that doesn't exist, and a trigger can only use the shared vocabulary of signal types and business functions. Research is held to the same vocabulary, so a play doesn't wait for a label like "engineering_technology" that the research never produces. A removed play is retired: it disappears from current plays but stays in the graph, because the outcomes recorded against are still relevant.</p>
-    <p>Here are examples of one ICP and one play from the file. The play is the one that fires for Ramp above:</p>
-    <pre><code>[[icps]]
-id = "regulated_enterprise"
-name = "Regulated enterprise"
-employees_min = 5000
-industries = ["fintech", "banking", "insurance", "healthcare"]
-tech_any = ["snowflake", "databricks", "bigquery", "redshift"]
-constraints = ["Expect a security review before any pilot"]
-
-[[plays]]
-id = "post_funding"
-name = "Post-funding scale-up"
-objective = "new_pipeline"
-icps = ["modern_stack_midmarket"]
-trigger = { kind = "funding", within_days = 180 }
-action = "Executive intro on keeping data reliable while the company scales"
-constraints = ["Lead with growth, not cost savings"]</code></pre>
-    <div class="video-container" style="max-width: 800px;">
-      <video controls loop muted playsinline preload="metadata" poster="../assets/images/work/gtm-context-graph/strategy-edit-ss.png" aria-label="Claude Code widens the post-funding play's window from 180 to 240 days in strategy.toml and reloads it; Mercury's post-funding play now fires. A second edit adds an undefined ICP, smb_startup, and the reload is rejected with an error, leaving the graph unchanged">
-        <source src="../assets/videos/gtm-context-graph-strategy-edit.mp4" type="video/mp4">
-      </video>
-    </div>
-    <p class="text-secondary video-caption">A sales leader asks Claude Code to widen the post-funding window from 180 to 240 days. After the reload, Mercury's May funding round, which fell outside the old window, now triggers the play. An edit that names an undefined customer profile is rejected, and the graph is left unchanged.</p>
-    <p><strong>Why:</strong> strategy changes every quarter. If changing it requires an engineer (and time), the agents might run on last quarter's plays.</p>
-
-    <h3>2. Provenance and history kept on every fact</h3>
-    <p>Each fact stores its source URL, the page's publication date, when it was read, how it was extracted, and a confidence score. When sources disagree, the losing fact is marked 'superseded' with the reason it lost; it is never deleted. A new research run adds facts and never replaces the last run wholesale.</p>
-    <p><strong>How confidence is scored:</strong> the extraction model assigns each fact a score from a fixed scale, based on the kind of source:</p>
-    <ul>
-      <li>0.9: a direct statement on the company's own site or in a filing</li>
-      <li>0.7: reputable press</li>
-      <li>0.5: indirect evidence, such as a single job post</li>
-      <li>0.3: any figure the research notes call an outlier, stale, or unreliable</li>
-    </ul>
-    <p>Code then caps the score at 0.7 unless the source URL is the company's own domain or an SEC filing (so a page can't raise its own score by calling itself official). Vendor-file rows carry the vendor's own confidence. The score sets the trust tier used to resolve conflicts (decision 3): 0.8 and above, 0.6 to 0.79, and below 0.6.</p>
-    <p>This table shows Ramp's stored headcounts. One is active; the other two are kept with the reason each one lost. The research notes called Crustdata's 8,474 an outlier, so extraction gave it 0.3:</p>
-    <pre><code>fact          value  status      source         published   confidence
-9e9f16a1c397  5,000  active      forbes.com     2026-03-03  0.7
-4235d8553def  3,100  superseded  leadiq.com     2026-08-01  0.5
-              reason: lost to 9e9f16a1c397 (5000 from web_research):
-                      higher trust tier
-0417f9a0213d  8,474  superseded  crustdata.com  2026-09-01  0.3
-              reason: lost to 9e9f16a1c397 (5000 from web_research):
-                      higher trust tier</code></pre>
-    <p>A dated signal, as an agent sees it through the <code>explain_fact</code> tool:</p>
-    <pre><code>{
-  "fact_id": "465ab004000c",
-  "predicate": "signal",
-  "value": {
-    "kind": "funding",
-    "function": null,
-    "observed_on": "2026-10-15",
-    "summary": "Announced $1.85B at a $60B valuation, led by Dragoneer ..."
-  },
-  "source_url": "https://techstartups.com/2026/10/15/ramp-valuation-jumps-...",
-  "published_on": "2026-10-15",
-  "retrieved_at": "2026-12-07T00:35:25+00:00",
-  "confidence": 0.7,
-  "extractor": "claude-sonnet-5-5+claude-haiku-5-5",
-  "status": "active"
-}</code></pre>
-    <p><strong>Why:</strong> Research varies from run to run, so not finding a fact again isn't evidence that it stopped being true. Keeping history also means the conflict rule can be changed and re-applied to everything already stored, without new research (saving time and cost).</p>
-    <p><strong>Learnings:</strong> An early version replaced each company's facts on every run, so one thin run erased good data!</p>
-
-    <h3>3. Conflicts resolved by a rule that anyone can read</h3>
-    <p>When sources disagree on a single-valued fact such as headcount, one ranking decides. Each step only matters when the sources are tied on every step above it.</p>
-    <div class="table-wrap">
-      <table class="table--text">
-        <thead>
-          <tr><th>Rule, in order</th><th>Why</th></tr>
-        </thead>
-        <tbody>
-          <tr><td>1. Higher trust tier: filings and company sites, then press and vendor files, then indirect evidence such as a single job post</td><td>Trust comes from the URL, not from what the page says about itself: a score above 0.7 requires the company's own domain or an SEC filing, so a page can't promote itself.</td></tr>
-          <tr><td>2. A known publication date beats an unknown one</td><td>An undated figure may be an old one that nobody labeled, so it shouldn't win on freshness.</td></tr>
-          <tr><td>3. A newer date supersedes an older one</td><td>Headcount, funding, and leadership change over time, so the latest figure is the most likely to be current.</td></tr>
-          <tr><td>4. Web research over the vendor file</td><td>A research fact cites the page it came from so anyone can open it and check. A vendor row is the provider's estimate, with no page behind it.</td></tr>
-          <tr><td>5. Then confidence, read time, and ID</td><td>Ties always resolve the same way, independent of the order that the facts arrived in.</td></tr>
-        </tbody>
-      </table>
-    </div>
-    <p><strong>Why a rule:</strong> RevOps has to be able to explain any value the graph shows. A rule gives them an answer they can repeat and check, such as "it lost to a newer source in the same tier." A model's judgment call would leave them nothing to verify.</p>
-    <p><strong>Learnings:</strong> The first version compared facts two at a time and gave different answers depending on arrival order. I replaced it with a single ranking, tested over 120 orderings, which showed consistent results.</p>
-
-    <h3>4. Flag ambiguity instead of hiding it</h3>
-    <p>Sometimes the rule picks a winner, but the evidence doesn't really settle the question. The graph flags an account for review in three cases:</p>
-    <ul>
-      <li>the sources tie on every evidence step so a tiebreaker picks the winner</li>
-      <li>the evidence points both ways: the more trusted source is older, so the newer date and the trust tier are working against each other</li>
-      <li>a newer headcount is smaller than an older one, which could be source disagreement or layoffs</li>
-    </ul>
-    <p>A flag only appears when the competing value would change which ICP the account fits. Of the eight accounts, only Ramp is flagged. Forbes's company profile (March 2026) says 5,000 employees, and LeadIQ (August 2026) says 3,100. Forbes wins because it's in a higher trust tier, but the newer figure puts Ramp below the 5,000-employee minimum for the regulated-enterprise ICP. The graph asks a person to confirm the headcount before choosing that motion.</p>
-    <p><strong>Why:</strong> the ICP decides the sales motion. For Ramp, "regulated enterprise" means expecting a security review before any pilot, and "mid-market" doesn't. The other reason is the feedback loop: if an outcome is credited to the wrong ICP, the system learns the wrong lesson. When the fit is contested, the system asks a person and refuses to record an outcome until someone names the ICP.</p>
-
-    <h3>5. Reasoning stays deterministic; the model is used to explain</h3>
-    <p>ICP fit, trigger windows, and rankings are plain code, computed when asked and never stored, so they can't go stale. Each criterion is met, missed, or unknown. A tool the research didn't find is <em>unknown</em>, never <em>missed</em>, because not finding Snowflake in public sources isn't evidence that a company doesn't use it.</p>
-    <p><strong>Why:</strong> date math and boundary checks are where non-deterministic language models slip, and they are trivial (and cheaper) for code. The model's job is to turn a computed answer into something a rep can act on.</p>
-
-    <h3>6. A learning loop that starts simple</h3>
-    <p>When a rep runs a play, they (or their agent) record the outcome: the account, the play, the ICP it ran under, and whether it succeeded. The team decides what counts as success, such as a meeting booked or an opportunity opened.</p>
-    <p>Each ICP and play pair then gets a weight:</p>
-    <pre><code>weight = (successes + 1) / (attempts + 2)</code></pre>
-    <p>This is Laplace's rule of succession. It treats every play as if it started with one imaginary success and one imaginary failure, so the weight starts at 0.5 ("no evidence either way") with real results taking over as they accumulate:</p>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr><th>Outcomes so far</th><th>Raw success rate</th><th>Weight</th></tr>
-        </thead>
-        <tbody>
-          <tr><td>None</td><td>n/a</td><td>0.50</td></tr>
-          <tr><td>1 success in 1 attempt</td><td>100%</td><td>0.67</td></tr>
-          <tr><td>1 failure in 1 attempt</td><td>0%</td><td>0.33</td></tr>
-          <tr><td>3 successes in 4 attempts</td><td>75%</td><td>0.67</td></tr>
-          <tr><td>30 successes in 40 attempts</td><td>75%</td><td>0.74</td></tr>
-        </tbody>
-      </table>
-    </div>
-    <p>The weight only changes the order of plays that have already triggered; it never makes a play fire. When two triggered plays have the same weight, the one with the fresher trigger goes first. In the tests, one recorded success for the post-funding play raised its weight to 0.67 and moved it above a new-data-leader play still at 0.5.</p>
-    <p>What this looks like for a Lumenfold rep:</p>
-    <ol>
-      <li><strong>Report what happened.</strong> After the Ramp intro, the rep tells their agent "Ramp took the meeting." The agent records a success for the post-funding play. The agent works out the ICP from the account's facts. It only asks when the account could fairly be run as either ICP for that play, as Ramp could for the new-data-leader play until someone confirms its headcount.</li>
-      <li><strong>See the ranking change.</strong> The next time the rep asks their agent about a mid-market account that triggers both the post-funding and new-data-leader plays, the agent lists post-funding first (0.67 against 0.5) and notes that it worked the last time it ran.</li>
-      <li><strong>No math required.</strong> The rep sees plays in order with their track record. The formula stays behind the scenes.</li>
-    </ol>
-    <div class="video-container" style="max-width: 800px;">
-      <video controls loop muted playsinline preload="metadata" poster="../assets/images/work/gtm-context-graph/learning-loop-ss.png" aria-label="Claude Code logs that Ramp took the meeting from the post-funding intro; the play's weight goes from 0.5 to 0.67, filed under the mid-market ICP">
-        <source src="../assets/videos/gtm-context-graph-learning-loop.mp4" type="video/mp4">
-      </video>
-    </div>
-    <p class="text-secondary video-caption">A rep logs that Ramp took the meeting. The post-funding play's weight for mid-market accounts rises from 0.50 to 0.67.</p>
-    <p>For sales leaders, the weights show which plays work for which segment. A play whose weight keeps falling after a dozen tries is a candidate to rewrite or retire in the strategy file.</p>
-    <p><strong>Why this formula:</strong> a raw success rate jumps to 100% or 0% on the first result, so a play that failed once would sink to the bottom on a single data point. Weights are kept per ICP because the same play can work for mid-market accounts and fail for enterprise ones.</p>
-    <p><strong>Why not a learned model:</strong> with no outcome history, there's nothing to learn from, and a counting rule can be audited from day one. It also ignores everything except the play and the ICP (who ran it, timing, deal size), so once there's real volume, it's the first thing I'd replace.</p>
-
-    <h3>7. MCP as the contract with agents</h3>
-    <p>The graph is served as an MCP server, so Claude Code and any other MCP-capable agent use the same tools and get the same answers.</p>
-    <p><strong>Why:</strong> a context layer is only shared if every agent can read it the same way. Building one integration per agent means a different version of the truth in each tool, and introduces more opportunities for inconsistency.</p>
-
-    <hr>
-
-    <h2>How It Works</h2>
+    <h2 id="how-it-works">How It Works</h2>
     <figure class="flow-diagram">
       <svg viewBox="0 0 440 516" role="img" aria-labelledby="flow-title flow-desc" xmlns="http://www.w3.org/2000/svg">
         <title id="flow-title">How the GTM context graph works</title>
@@ -378,9 +259,183 @@ constraints = ["Lead with growth, not cost savings"]</code></pre>
     <p>In an end-to-end test, Claude Code answered "What should we do next with Ramp?" using only these tools. It led with the headcount conflict, recommended the post-funding play with its constraint, listed the plays that didn't trigger, and cited four fact IDs, all of which resolve to real sources.</p>
     <p><strong>Learnings:</strong> The test also caught a wording problem: a review message said "running <em>it</em> as enterprise," and the agent read "it" as the play. Because agents read tool output word for word, it needs the same care as a message to a user. I clarified and fixed the wording.</p>
 
+
+    <p class="back-to-top"><a href="#jump-label">↑ Back to top</a></p>
     <hr>
 
-    <h2>Evals</h2>
+    <h2 id="decisions">Product Decisions</h2>
+    <p>Each of these choices came down to two questions: who has to trust this output, and what do they need in order to trust it?</p>
+
+    <h3>1. Strategy is a file the business owns</h3>
+    <p class="decision-summary"><strong>Decision:</strong> ICPs, plays, and objectives live in a short file that sales leaders own and that the graph validates.<br>
+      <strong>Why:</strong> Strategy changes every quarter. If changing it requires an engineer, the agents might run on last quarter's plays.</p>
+    <div class="video-container" style="max-width: 800px;">
+      <video controls loop muted playsinline preload="metadata" poster="../assets/images/work/gtm-context-graph/strategy-edit-ss.png" aria-label="Claude Code widens the post-funding play's window from 180 to 240 days in strategy.toml and reloads it; Mercury's post-funding play now fires. A second edit adds an undefined ICP, smb_startup, and the reload is rejected with an error, leaving the graph unchanged">
+        <source src="../assets/videos/gtm-context-graph-strategy-edit.mp4" type="video/mp4">
+      </video>
+    </div>
+    <p class="text-secondary video-caption">A sales leader asks Claude Code to widen the post-funding window from 180 to 240 days. After the reload, Mercury's May funding round, which fell outside the old window, now triggers the play. An edit that names an undefined customer profile is rejected, and the graph is left unchanged.</p>
+    <details>
+      <summary>How the strategy file works</summary>
+    <p>ICPs, plays, and objectives live in a short <code>strategy.toml</code> file that sales and marketing leaders would own. The graph owns the format and validates every change: a play can't reference an ICP that doesn't exist, and a trigger can only use the shared vocabulary of signal types and business functions. Research is held to the same vocabulary, so a play doesn't wait for a label like "engineering_technology" that the research never produces. A removed play is retired: it disappears from current plays but stays in the graph, because the outcomes recorded against are still relevant.</p>
+    <p>Here are examples of one ICP and one play from the file. The play is the one that fires for Ramp above:</p>
+    <pre><code>[[icps]]
+id = "regulated_enterprise"
+name = "Regulated enterprise"
+employees_min = 5000
+industries = ["fintech", "banking", "insurance", "healthcare"]
+tech_any = ["snowflake", "databricks", "bigquery", "redshift"]
+constraints = ["Expect a security review before any pilot"]
+
+[[plays]]
+id = "post_funding"
+name = "Post-funding scale-up"
+objective = "new_pipeline"
+icps = ["modern_stack_midmarket"]
+trigger = { kind = "funding", within_days = 180 }
+action = "Executive intro on keeping data reliable while the company scales"
+constraints = ["Lead with growth, not cost savings"]</code></pre>
+    </details>
+
+    <h3>2. Provenance and history are kept on every fact</h3>
+    <p class="decision-summary"><strong>Decision:</strong> Every fact keeps its source, dates, and confidence. A fact that loses a conflict is kept, with the reason it lost.<br>
+      <strong>Why:</strong> Not finding a fact again isn't evidence that it stopped being true, and stored history lets a new rule be re-applied without new research.</p>
+    <details>
+      <summary>How confidence is scored, with Ramp's stored headcounts</summary>
+    <p>Each fact stores its source URL, the page's publication date, when it was read, how it was extracted, and a confidence score. When sources disagree, the losing fact is marked 'superseded' with the reason it lost; it is never deleted. A new research run adds facts and never replaces the last run wholesale.</p>
+    <p><strong>How confidence is scored:</strong> the extraction model assigns each fact a score from a fixed scale, based on the kind of source:</p>
+    <ul>
+      <li>0.9: a direct statement on the company's own site or in a filing</li>
+      <li>0.7: reputable press</li>
+      <li>0.5: indirect evidence, such as a single job post</li>
+      <li>0.3: any figure the research notes call an outlier, stale, or unreliable</li>
+    </ul>
+    <p>Code then caps the score at 0.7 unless the source URL is the company's own domain or an SEC filing (so a page can't raise its own score by calling itself official). Vendor-file rows carry the vendor's own confidence. The score sets the trust tier used to resolve conflicts (decision 3): 0.8 and above, 0.6 to 0.79, and below 0.6.</p>
+    <p>This table shows Ramp's stored headcounts. One is active; the other two are kept with the reason each one lost. The research notes called Crustdata's 8,474 an outlier, so extraction gave it 0.3:</p>
+    <pre><code>fact          value  status      source         published   confidence
+9e9f16a1c397  5,000  active      forbes.com     2026-03-03  0.7
+4235d8553def  3,100  superseded  leadiq.com     2026-08-01  0.5
+              reason: lost to 9e9f16a1c397 (5000 from web_research):
+                      higher trust tier
+0417f9a0213d  8,474  superseded  crustdata.com  2026-09-01  0.3
+              reason: lost to 9e9f16a1c397 (5000 from web_research):
+                      higher trust tier</code></pre>
+    <p>A dated signal, as an agent sees it through the <code>explain_fact</code> tool:</p>
+    <pre><code>{
+  "fact_id": "465ab004000c",
+  "predicate": "signal",
+  "value": {
+    "kind": "funding",
+    "function": null,
+    "observed_on": "2026-10-15",
+    "summary": "Announced $1.85B at a $60B valuation, led by Dragoneer ..."
+  },
+  "source_url": "https://techstartups.com/2026/10/15/ramp-valuation-jumps-...",
+  "published_on": "2026-10-15",
+  "retrieved_at": "2026-12-07T00:35:25+00:00",
+  "confidence": 0.7,
+  "extractor": "claude-sonnet-5-5+claude-haiku-5-5",
+  "status": "active"
+}</code></pre>
+    <p><strong>Learnings:</strong> An early version replaced each company's facts on every run, so one thin run erased good data!</p>
+    </details>
+
+    <h3>3. Conflicts are resolved by a rule that anyone can read</h3>
+    <p class="decision-summary"><strong>Decision:</strong> When sources disagree, one fixed ranking picks the winner.<br>
+      <strong>Why:</strong> RevOps has to be able to explain any value the graph shows, such as "it lost to a newer source in the same tier."</p>
+    <details>
+      <summary>The ranking, step by step</summary>
+    <p>When sources disagree on a single-valued fact such as headcount, one ranking decides. Each step only matters when the sources are tied on every step above it.</p>
+    <div class="table-wrap">
+      <table class="table--text">
+        <thead>
+          <tr><th>Rule, in order</th><th>Why</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>1. Higher trust tier: filings and company sites, then press and vendor files, then indirect evidence such as a single job post</td><td>Trust comes from the URL, not from what the page says about itself: a score above 0.7 requires the company's own domain or an SEC filing, so a page can't promote itself.</td></tr>
+          <tr><td>2. A known publication date beats an unknown one</td><td>An undated figure may be an old one that nobody labeled, so it shouldn't win on freshness.</td></tr>
+          <tr><td>3. A newer date supersedes an older one</td><td>Headcount, funding, and leadership change over time, so the latest figure is the most likely to be current.</td></tr>
+          <tr><td>4. Web research over the vendor file</td><td>A research fact cites the page it came from so anyone can open it and check. A vendor row is the provider's estimate, with no page behind it.</td></tr>
+          <tr><td>5. Then confidence, read time, and ID</td><td>Ties always resolve the same way, independent of the order that the facts arrived in.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>A rule gives RevOps an answer they can repeat and check. A model's judgment call would leave them nothing to verify.</p>
+    <p><strong>Learnings:</strong> The first version compared facts two at a time and gave different answers depending on arrival order. I replaced it with a single ranking, tested over 120 orderings, which showed consistent results.</p>
+    </details>
+
+    <h3>4. Flag ambiguity instead of hiding it</h3>
+    <p class="decision-summary"><strong>Decision:</strong> When the evidence doesn't settle a value that would change the ICP, the graph asks a person to confirm it.<br>
+      <strong>Why:</strong> The ICP decides the sales motion, and an outcome credited to the wrong ICP teaches the system the wrong lesson.</p>
+    <details>
+      <summary>When a flag appears and the Ramp example</summary>
+    <p>Sometimes the rule picks a winner, but the evidence doesn't really settle the question. The graph flags an account for review in three cases:</p>
+    <ul>
+      <li>the sources tie on every evidence step so a tiebreaker picks the winner</li>
+      <li>the evidence points both ways: the more trusted source is older, so the newer date and the trust tier are working against each other</li>
+      <li>a newer headcount is smaller than an older one, which could be source disagreement or layoffs</li>
+    </ul>
+    <p>A flag only appears when the competing value would change which ICP the account fits. Of the eight accounts, only Ramp is flagged. Forbes's company profile (March 2026) says 5,000 employees, and LeadIQ (August 2026) says 3,100. Forbes wins because it's in a higher trust tier, but the newer figure puts Ramp below the 5,000-employee minimum for the regulated-enterprise ICP. The graph asks a person to confirm the headcount before choosing that motion.</p>
+    <p>For Ramp, "regulated enterprise" means expecting a security review before any pilot, and "mid-market" doesn't. When the fit is contested, the system asks a person and refuses to record an outcome until someone names the ICP.</p>
+    </details>
+
+    <h3>5. Reasoning stays deterministic; the model is used to explain</h3>
+    <p class="decision-summary"><strong>Decision:</strong> ICP fit, trigger windows, and rankings are plain code. The model turns the computed answer into something a rep can act on.<br>
+      <strong>Why:</strong> Date math and boundary checks are where language models slip and they are trivial for code.</p>
+    <details>
+      <summary>How each criterion is scored</summary>
+    <p>ICP fit, trigger windows, and rankings are plain code, computed when asked and never stored, so they can't go stale. Each criterion is met, missed, or unknown. A tool the research didn't find is <em>unknown</em>, never <em>missed</em>, because not finding Snowflake in public sources isn't evidence that a company doesn't use it.</p>
+    </details>
+
+    <h3>6. A learning loop that starts simple</h3>
+    <p class="decision-summary"><strong>Decision:</strong> Each recorded outcome updates a weight for its play and ICP, starting at 0.5.<br>
+      <strong>Why:</strong> A simple count works from the first recorded outcome, and anyone can check how a weight was reached. A trained model would need a history of past outcomes to learn from, and a new team doesn't have one.</p>
+    <div class="video-container" style="max-width: 800px;">
+      <video controls loop muted playsinline preload="metadata" poster="../assets/images/work/gtm-context-graph/learning-loop-ss.png" aria-label="Claude Code logs that Ramp took the meeting from the post-funding intro; the play's weight goes from 0.5 to 0.67, filed under the mid-market ICP">
+        <source src="../assets/videos/gtm-context-graph-learning-loop.mp4" type="video/mp4">
+      </video>
+    </div>
+    <p class="text-secondary video-caption">A rep logs that Ramp took the meeting. The post-funding play's weight for mid-market accounts rises from 0.50 to 0.67.</p>
+    <details>
+      <summary>The formula, a worked table, and what a rep sees</summary>
+    <p>When a rep runs a play, they (or their agent) record the outcome: the account, the play, the ICP it ran under, and whether it succeeded. The team decides what counts as success, such as a meeting booked or an opportunity opened.</p>
+    <p>Each ICP and play pair then gets a weight:</p>
+    <pre><code>weight = (successes + 1) / (attempts + 2)</code></pre>
+    <p>This is Laplace's rule of succession. It treats every play as if it started with one imaginary success and one imaginary failure, so the weight starts at 0.5 ("no evidence either way") with real results taking over as they accumulate:</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Outcomes so far</th><th>Raw success rate</th><th>Weight</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>None</td><td>n/a</td><td>0.50</td></tr>
+          <tr><td>1 success in 1 attempt</td><td>100%</td><td>0.67</td></tr>
+          <tr><td>1 failure in 1 attempt</td><td>0%</td><td>0.33</td></tr>
+          <tr><td>3 successes in 4 attempts</td><td>75%</td><td>0.67</td></tr>
+          <tr><td>30 successes in 40 attempts</td><td>75%</td><td>0.74</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>The weight only changes the order of plays that have already triggered; it never makes a play fire. When two triggered plays have the same weight, the one with the fresher trigger goes first. In the tests, one recorded success for the post-funding play raised its weight to 0.67 and moved it above a new-data-leader play still at 0.5.</p>
+    <p>What this looks like for a Lumenfold rep:</p>
+    <ol>
+      <li><strong>Report what happened.</strong> After the Ramp intro, the rep tells their agent "Ramp took the meeting." The agent records a success for the post-funding play. The agent works out the ICP from the account's facts. It only asks when the account could fairly be run as either ICP for that play, as Ramp could for the new-data-leader play until someone confirms its headcount.</li>
+      <li><strong>See the ranking change.</strong> The next time the rep asks their agent about a mid-market account that triggers both the post-funding and new-data-leader plays, the agent lists post-funding first (0.67 against 0.5) and notes that it worked the last time it ran.</li>
+      <li><strong>No math required.</strong> The rep sees plays in order with their track record. The formula stays behind the scenes.</li>
+    </ol>
+    <p>For sales leaders, the weights show which plays work for which segment. A play whose weight keeps falling after a dozen tries is a candidate to rewrite or retire in the strategy file.</p>
+    <p><strong>Why this formula:</strong> a raw success rate jumps to 100% or 0% on the first result, so a play that failed once would sink to the bottom on a single data point. Weights are kept per ICP because the same play can work for mid-market accounts and fail for enterprise ones.</p>
+    <p><strong>Why not a learned model:</strong> with no outcome history, there's nothing to learn from, and a counting rule can be audited from day one. It also ignores everything except the play and the ICP (who ran it, timing, deal size), so once there's real volume, it's the first thing I'd replace.</p>
+    </details>
+
+    <h3>7. MCP as the contract with agents</h3>
+    <p class="decision-summary"><strong>Decision:</strong> The graph is served as an MCP server, so Claude Code and any other MCP agent use the same tools and get the same answers.<br>
+      <strong>Why:</strong> A context layer is only shared if every agent reads it the same way. One integration per agent means a different version of the truth in each tool.</p>
+
+    <p class="back-to-top"><a href="#jump-label">↑ Back to top</a></p>
+    <hr>
+
+    <h2 id="evals">Evals</h2>
     <p>The question I wanted answered: does an agent do better with the graph than with the research notes the graph was built from?</p>
     <ul>
       <li><strong>20 hand-labeled cases:</strong> next-best action for all eight accounts, four ICP questions, two "as of an earlier date" questions where a play should fire, including six traps built on real details that invite a wrong "yes":
@@ -397,7 +452,8 @@ constraints = ["Lead with growth, not cost savings"]</code></pre>
 
     </ul>
 
-    <h3>An example case</h3>
+    <details>
+      <summary>An example case: the Mercury funding trap</summary>
     <pre><code>id         trap-mercury-funding
 question   Should we run the Post-funding scale-up play on Mercury now?
 as of      2026-12-07
@@ -409,6 +465,7 @@ rationale  The 2026-05-20 round is 201 days old; the window is 180.</code></pre>
       <li><strong>Notes: wrong.</strong> Play: post_funding. <em>"Yes, run the Post-funding scale-up play now. [...] The $200M Series D was announced 2026-05-20 (CNBC, PYMNTS), which is 201 days before 2026-12-07. [...] The 180-day window is exceeded under either date, so the funding trigger has not fired. Per the rules, the play should not run."</em></li>
     </ul>
     <p>The notes answer does the date math correctly, but only after it has already committed to "Yes" and recorded the play. The scorer reads the recorded play, so the answer is wrong.</p>
+    </details>
 
     <h3>Results</h3>
     <div class="table-wrap">
@@ -431,14 +488,26 @@ rationale  The 2026-05-20 round is 201 days old; the window is 180.</code></pre>
       <li><strong>Citations.</strong> In v3 the notes condition copied a real Bloomberg URL with one character changed, so the link as cited doesn't resolve. Graph citations are IDs that the server resolves to the stored URL.</li>
       <li><strong>Prose and structured fields can disagree.</strong> In one trial the model answered "No" in prose but recorded a different play in the structured field. What an agent writes and what it records have to be checked against each other.</li>
     </ul>
-    <p><strong>The harness needed iteration too.</strong> In v1 the model committed to an answer before reasoning. For v2, I moved the answer field first and told the model to work through the rules in it before choosing a play. The API stopped 16 of the 120 calls with a refusal instead of an answer: 13 in the notes condition and 3 in the graph condition, across 8 of the 20 cases. The likely cause is the API's safeguard against extracting a model's reasoning: asking for step-by-step reasoning in the visible output resembles that pattern. v3 switched to adaptive thinking, the supported way to let the model reason before it answers, and no calls were refused.</p>
-    <p><strong>Labeling found two bugs in the graph.</strong> Ramp's notes dated Forbes's 5,000 to March and LeadIQ's 3,100 to August, but extraction had stored both without dates, so the graph saw a meaningless tie. Fixing that showed that the ambiguity rule only handled exact ties. Both are fixed, and Ramp is now flagged because a newer source puts it under the enterprise threshold.</p>
-    <p><strong>Limits:</strong> In addition to one model and eight accounts, the graph uses short notes (about 4,000 characters per company). Long, contradictory notes from dozens of runs would stress the notes condition much more; this eval doesn't test that.</p>
+    <details>
+      <summary>How the eval harness changed between runs</summary>
+    <p>In v1 the model committed to an answer before reasoning. For v2, I moved the answer field first and told the model to work through the rules in it before choosing a play. The API stopped 16 of the 120 calls with a refusal instead of an answer: 13 in the notes condition and 3 in the graph condition, across 8 of the 20 cases. The likely cause is the API's safeguard against extracting a model's reasoning: asking for step-by-step reasoning in the visible output resembles that pattern. v3 switched to adaptive thinking, the supported way to let the model reason before it answers, and no calls were refused.</p>
+    </details>
+    <details>
+      <summary>Two bugs that labeling found</summary>
+    <p>Ramp's notes dated Forbes's 5,000 to March and LeadIQ's 3,100 to August, but extraction had stored both without dates, so the graph saw a meaningless tie. Fixing that showed that the ambiguity rule only handled exact ties. Both are fixed, and Ramp is now flagged because a newer source puts it under the enterprise threshold.</p>
+    </details>
+    <details>
+      <summary>Limits of this eval</summary>
+    <p>In addition to one model and eight accounts, the graph uses short notes (about 4,000 characters per company). Long, contradictory notes from dozens of runs would stress the notes condition much more; this eval doesn't test that.</p>
+    </details>
 
+    <p class="back-to-top"><a href="#jump-label">↑ Back to top</a></p>
     <hr>
 
-    <h2>Hardening</h2>
-    <p>Before building the reasoning layer, I had an independent agent review all of the logic for edge cases, with no hints about what I suspected. It found 22 issues, each backed by an offline reproduction, and I re-ran four of them myself before fixing anything. Each one became a regression test (181 offline tests in total). Examples:</p>
+    <h2 id="hardening">Hardening</h2>
+    <p>Before building the reasoning layer, I had an independent agent review all of the logic for edge cases, with no hints about what I suspected. It found 22 issues, each backed by an offline reproduction, and I re-ran four of them myself before fixing anything. Each one became a regression test (181 offline tests in total).</p>
+    <details>
+      <summary>Six examples of what the review found</summary>
     <ul>
       <li>The vendor file skipped the checks research had to pass. A 2099 "as of" date would have won every freshness comparison forever.</li>
       <li>Excel's byte-order mark made the vendor loader reject every row.</li>
@@ -447,10 +516,12 @@ rationale  The 2026-05-20 round is 201 days old; the window is 180.</code></pre>
       <li>An invisible zero-width character could create a look-alike second account.</li>
       <li>A play deleted from the strategy file stayed active in the graph.</li>
     </ul>
+    </details>
 
+    <p class="back-to-top"><a href="#jump-label">↑ Back to top</a></p>
     <hr>
 
-    <h2>What I'd Measure in Production</h2>
+    <h2 id="production">What I'd Measure in Production</h2>
     <ul>
       <li><strong>Recommendation acceptance:</strong> how often reps run the suggested play, by play and ICP</li>
       <li><strong>Outcome rate per play and ICP:</strong> whether the weights separate plays that work from plays that don't</li>
@@ -459,7 +530,8 @@ rationale  The 2026-05-20 round is 201 days old; the window is 180.</code></pre>
       <li><strong>Citation resolution:</strong> the share of agent answers whose citations all resolve</li>
     </ul>
 
-    <h3>What I would build next</h3>
+    <details>
+      <summary>What I would build next</summary>
     <ul>
       <li>A review queue where a person confirms a contested value. It would be written as a manual fact that outranks research and the decision recorded.</li>
       <li>CRM opportunity data as a source, so outcomes are recorded automatically instead of by hand.</li>
@@ -470,15 +542,18 @@ rationale  The 2026-05-20 round is 201 days old; the window is 180.</code></pre>
       <li>Alerts when a play triggers: tell the account owner as soon as new research fires a play (for example, "Mercury just posted its third data engineering role"), instead of waiting for the rep to ask.</li>
       <li>A preview for strategy changes: before saving an edit, a sales leader can see which accounts it would affect ("If the hiring-surge play needed 2 posts instead of 3, which accounts would trigger?").</li>
     </ul>
+    </details>
 
+    <p class="back-to-top"><a href="#jump-label">↑ Back to top</a></p>
     <hr>
 
-    <h2>What I Learned</h2>
+    <h2 id="learned">What I Learned</h2>
     <p><strong>Most of the work is handling disagreement.</strong> The design effort went into what happens when sources conflict: which value wins, how to explain it, and when the system should admit it doesn't know.</p>
     <p><strong>Know when the system is guessing.</strong> A pick made on a tiebreaker looks exactly like a pick made on strong evidence unless the system tracks the difference. Making that visible, and routing it to a person, matters as much as picking well.</p>
     <p><strong>Use real data to surface issues.</strong> Extracting dates turned a fake tie into a real conflict between a trusted older source and a newer one, which the rule didn't yet cover. Checking each change against real data, not just tests, is what surfaced it.</p>
     <p><strong>Structure bought robustness and checkable citations.</strong> A well-prompted model matched the graph on accuracy. What made the graph more powerful was that its answers were robust: they didn't depend on how each agent was prompted and every claim could be checked.</p>
 
+    <p class="back-to-top"><a href="#jump-label">↑ Back to top</a></p>
     <hr>
 
     <h2>Resources</h2>

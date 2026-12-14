@@ -719,6 +719,64 @@ p.video-caption {
   margin: -16px auto 32px;
 }
 
+/* --- Case study skim aids: jump links and at-a-glance box --- */
+.jump-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 6px;
+  font-size: 0.95rem;
+}
+
+.case-study p.jump-links__label {
+  margin: 28px 0 4px;
+  font-size: 0.95rem;
+  color: var(--text-secondary);
+}
+
+/* A dot after each link but the last; on a wrapped line it trails, never leads */
+.jump-links a:not(:last-child)::after {
+  content: "·";
+  margin-left: 6px;
+  color: var(--text-secondary);
+}
+
+/* Keep jump-link targets clear of the sticky site header */
+.case-study h2[id],
+.case-study #jump-label {
+  scroll-margin-top: 80px;
+}
+
+/* "Back to top" at the end of each section returns to the jump links */
+.case-study p.back-to-top {
+  margin: 24px 0 0;
+  text-align: right;
+  font-size: 0.9rem;
+}
+
+.at-a-glance {
+  background-color: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 20px 24px;
+  margin-bottom: 8px;
+}
+
+.case-study .at-a-glance h2 {
+  margin-top: 0;
+  margin-bottom: 12px;
+  font-size: 1.35rem;
+}
+
+.case-study .at-a-glance ul {
+  margin-bottom: 0;
+}
+
+/* Two-line decision summary shown above a collapsed write-up */
+.case-study p.decision-summary {
+  border-left: 3px solid var(--accent-secondary);
+  padding-left: 16px;
+}
+
 /* --- Flow Diagram (inline SVG) --- */
 .flow-diagram {
   max-width: 560px;
